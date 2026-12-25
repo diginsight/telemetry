@@ -1,6 +1,8 @@
 schema: smartdocs-metadata/v1
 space:
+  id: diginsight.telemetry
+  route-base: /diginsight.telemetry
   title: Telemetry
-  icon: "📊"
+  icon: "💡"
   description: .NET observability libraries for tracing, logging, metrics, and dynamic diagnostics.
   repository-url: https://github.com/diginsight/telemetry
