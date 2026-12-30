@@ -4,5 +4,11 @@ space:
   route-base: /diginsight.telemetry
   title: Telemetry
   icon: "💡"
+  icon-path: images/telemetry-bulb.svg
+  accent-color: "#dbab32"
+  accent-color-dark: "#dbab32"
+  header-color: "#996b1c"
+  body-color: "#fcf7ed"
+  body-color-dark: "#2a271b"
   description: .NET observability libraries for tracing, logging, metrics, and dynamic diagnostics.
   repository-url: https://github.com/diginsight/telemetry
