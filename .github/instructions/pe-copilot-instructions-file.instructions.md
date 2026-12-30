@@ -1,69 +1,42 @@
 ---
-description: Rules for maintaining the repository-wide copilot-instructions.md file — the highest-authority PE artifact, always injected last into every system prompt
-applyTo: '.github/copilot-instructions.md'
+description: "Govern the portable bootstrap and repository-root instruction ownership without embedding repository facts in shared guidance."
+applyTo: '.github/copilot-instructions.md,AGENTS.md'
+version: "2.0.2"
+last_updated: "2026-11-04"
 domain: "prompt-engineering"
-goal: "Enforce structure, content boundaries, and maintenance triggers for the highest-authority PE artifact"
-rationales:
-  - "As the final-authority file, it must contain only repo-specific rules not covered elsewhere"
-  - "Uncontrolled edits could introduce contradictions with other PE layers"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
-# copilot-instructions.md Governance Rules
+# Repository instruction ownership
 
 ## Purpose
 
-`copilot-instructions.md` is the **highest-authority PE artifact** — always injected last, giving it final say on repo-specific conventions. This instruction file enforces its structure, content boundaries, and maintenance triggers.
+Keep the shared bootstrap identical across hosts while preserving each repository's authoritative
+facts and user preferences outside portable customization folders.
 
-## CRITICAL Rules
+## Rules
 
-- **[C6]** MUST contain these required sections in order:
-  1. **Repository Identity** — repo name, owner, content scope, rendering model, content source
-  2. **General Rules** — reference table pointing to canonical sources (context/instruction files) — NEVER duplicate rules inline
-  3. **PE Artifact Map** — quick-reference table of all artifact types, locations, and triggers
-  4. **Repo-Specific Rules** — content area prefixes, app/rendering config, tooling (MetadataWatcher, scripts)
-  5. **Cross-Cutting Conventions** — repo-specific conventions not covered elsewhere
-- **[C3]** MUST stay concise — this file injects into EVERY prompt. Minimize token footprint.
-
-## HIGH Rules
-
-- **[H8]** MUST use imperative language: MUST/NEVER/ALWAYS — no suggestions
-- General Rules table MUST reference canonical sources — NEVER restate rules from context or instruction files
-- PE Artifact Map MUST stay current — update when artifact types are added, moved, or removed
-- MUST be updated within 7 days after any structural PE change (new artifact type, folder reorganization, new instruction file)
-
-## MEDIUM Rules
-
-- **[M1]** Keep tables compact — one row per rule/artifact type, no inline explanations
-- Include `📖` reference to `01.03-file-type-decision-guide.md` for PE Artifact Map details
-- Repo-Specific Rules section SHOULD only contain rules that cannot live in context or instruction files
-- SHOULD note instruction priority hierarchy (Personal > Repository > Organization) when relevant — organization-level instructions are GA as of April 2026
-
-## Maintenance Triggers
-
-Update `copilot-instructions.md` when:
-- A new artifact type is introduced (add to PE Artifact Map)
-- Content area prefixes change (update Repo-Specific Rules)
-- A new instruction or context file is created that affects repo-wide conventions (add to General Rules table)
-- Rendering or app configuration changes significantly (update Repo-Specific Rules)
-
-## Quality Checklist
-
-- [ ] All five required sections present and in order (C6)
-- [ ] No duplicated rules from context/instruction files — references only
-- [ ] PE Artifact Map matches actual folder structure
-- [ ] Content area prefix table matches existing folders
-- [ ] Token footprint minimized — no verbose explanations
+- `.github/copilot-instructions.md` MUST load root `AGENTS.md` before work. It MUST contain only
+  portable loading, ownership and governance rules, never product names, stack values or commands.
+- Root `AGENTS.md` MUST own repository identity, canonical-rule references, artifact map,
+  repository-specific rules, role bindings and user preferences. Preserve facts when moving them;
+  do not turn an unknown value into a guessed or permissive default.
+- Role readers MUST use root `AGENTS.md`; legacy `.github/copilot-instructions.md` is a fallback
+  only when the root file is absent. Missing or ambiguous roles MUST be reported.
+- A shared artifact MUST name a role or contract, not one host's binding value.
+- MUST update the bootstrap and root rule references after a structural PE change. Keep them
+  concise; a loading directive is not evidence that a host loaded or executed it.
+- Audit history MUST follow `metadata-files.instructions.md`; local execution outcomes and
+  watermarks MUST resolve through their repository-specific role owners.
 
 ## References
 
-- **📖** `.copilot/context/00.00-prompt-engineering/00.01-governance-and-capability-baseline.md` — System governance
-- **📖** File type decisions: see `file-type-guide` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖** `.github/instructions/pe-instruction-files.instructions.md` — Instruction file rules (meta-governance)
-
+- [Context structure](../../.copilot/context/STRUCTURE-README.md)
+- [Artifact operations contract](../../.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md)
+- [File-type decision guide](../../.copilot/context/09.00-artifact-engineering/10.30-file-type-decision-guide.md)
+- [Instruction rules](pe-instruction-files.instructions.md)
 <!--
 instruction_metadata:
-  version: "1.3.0"
-  last_updated: "2026-06-06"
+  document_id: "631f36bd-86e3-47d5-b673-173617693b14"
 -->

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     PE evidence-anchor validation (R4 Layer A) — deterministically verifies that
     every `dim_evidence[]` entry in a pe-meta run outcome log carries a real,

@@ -1,0 +1,213 @@
+schema_version: 1
+agents:
+  "10.20-app-documentation internal-security-investigator":
+    source: ".github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md"
+    source_sha256: "83921f58c3bbd2423fa037731e7cc4f0c2ca74f27fcc2037bbd1502ebd569ff5"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+    required_handoff_fields:
+      - "component id"
+      - "target path"
+      - "target commit"
+      - "work kind"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md#operating-contract"
+    capabilities:
+      - "Resolve security source sets, posture areas, catalogues, and attributed product statements"
+      - "Establish trust boundaries and evidence-backed component posture"
+      - "Map declared reader sections to current stable requirement-unit identities"
+      - "Record evidence without changing source-defined applicability or outcomes"
+      - "Classify sensitive evidence before dossier writes"
+  "10.20-app-documentation internal-environment-investigator":
+    source: ".github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md"
+    source_sha256: "e97a79e5bf7a3942d1b47e69549d192e3d27a0034849d06cc985fda4061daf9f"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+      - web
+    required_handoff_fields:
+      - "component id"
+      - "area"
+      - "mode"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md#process"
+    capabilities:
+      - "Resolve the infrastructure-definition and deployment-descriptor source sets"
+      - "Establish the declared topology, resource roles and per-environment differences"
+      - "Record declared-versus-provisioned drift as an explicit finding"
+  "10.20-app-documentation internal-code-investigator":
+    source: ".github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md"
+    source_sha256: "2a29e3589b8b066cdd91a85208e3e1aab52bfcaef7a741dde6d36462868a6df4"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+      - web
+    required_handoff_fields:
+      - "component id"
+      - "area"
+      - "mode"
+      - "target commit"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md#process"
+      - ".github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md#routing-and-refresh-contract"
+    capabilities:
+      - "Resolve the code, entry-points and domain-model source sets for a component"
+      - "Resolve the invocation-surface and artifact-composition source sets for an artifact family"
+      - "Establish structure, flows and API surfaces from source rather than from naming"
+      - "Capture live API-explorer and application-UI evidence when those surfaces exist"
+      - "Record gaps explicitly instead of inferring missing facts"
+  "10.20-app-documentation internal-configuration-investigator":
+    source: ".github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md"
+    source_sha256: "9aedd5ab14c2b78657fcaac124505c394285ac92e3d0af35dfeafb05575227ea"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+    required_handoff_fields:
+      - "component id"
+      - "area"
+      - "mode"
+      - "target commit"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md#process"
+      - ".github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md#routing-and-refresh-contract"
+    capabilities:
+      - "Resolve the options-model, settings-sources and secret-references source sets"
+      - "Resolve settings sources that lie outside the repository, through the pointer the repository declares"
+      - "Resolve the artifact-bindings source set for an artifact family"
+      - "Establish each setting's name, type, default, requiredness and consuming code"
+      - "Establish source precedence and per-environment overrides"
+      - "Separate a secret reference from a secret value and never publish the latter"
+  "10.20-app-documentation internal-data-investigator":
+    source: ".github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md"
+    source_sha256: "f14cab0e54b707fae3a8bd78a45e250a0bc2f8ed0743da83025558896dd0e0f7"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+    required_handoff_fields:
+      - "component id"
+      - "area"
+      - "mode"
+      - "target commit"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md#process"
+      - ".github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md#routing-and-refresh-contract"
+    capabilities:
+      - "Resolve the persistence-model and schema-definitions source sets for a component"
+      - "Establish stores, entities, keys, indexes and relationships from definitions"
+      - "Distinguish declared schema from observed schema and attribute each"
+      - "Record retention, growth and lifecycle facts where evidence establishes them"
+  "10.20-app-documentation internal-devops-investigator":
+    source: ".github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md"
+    source_sha256: "f263f0cd95db79227adf294453b3bf2efcd5709ca16c873699132c103895da03"
+    target_cap: null
+    target_unit: "dossiers"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+      - execute
+      - web
+    required_handoff_fields:
+      - "component id"
+      - "area"
+      - "mode"
+      - "target commit"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md#process"
+      - ".github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md#routing-and-refresh-contract"
+    capabilities:
+      - "Resolve the pipeline-definition and release-gates source sets"
+      - "Establish triggers, stages, gates and environment progression from definitions"
+      - "Observe run history read-only via a CI portal when one is reachable"
+      - "Attribute run history as dated observation, never as definition"
+  "10.20-app-documentation internal-author":
+    source: ".github/agents/10.20-app-documentation/90.10-internal-author.agent.md"
+    source_sha256: "be0df4c0ad10f1d80edbbd461daf2bbd4825610a33ebe3924d17b265ae55a4fd"
+    target_cap: 6
+    target_unit: "pages"
+    model_tier: "standard"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+      - edit
+    required_handoff_fields:
+      - "target page paths"
+      - "settled display title"
+      - "resolved visibility"
+      - "public role aliases"
+      - "public dossier paths"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.10-internal-author.agent.md#process"
+    capabilities:
+      - "Render one page or up to six compatible pages from their bound templates and shared evidence dossiers"
+      - "Assign each repeated fact to one owner page and link to it from the other pages"
+      - "Apply progressive disclosure while preserving human-authored content across regeneration"
+      - "Use source-backed first-use expansions and one-sentence Security requirement key points"
+      - "Render moved pages mechanically from the mapped destination and inventory mapping"
+      - "Stop and return a named gap when a required fact is not established"
+  "10.20-app-documentation internal-verifier":
+    source: ".github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md"
+    source_sha256: "4354176daca55c0a2437690d8460954adf23598f5e7f78a06038707cdcb2cad7"
+    target_cap: null
+    target_unit: "pages"
+    model_tier: "deep"
+    tools:
+      - read
+      - search
+      - grep
+      - glob
+    required_handoff_fields:
+      - "exact scope/revision"
+      - "deterministic proof"
+      - "declared stage"
+      - "per-page gates"
+      - "mode"
+    required_handoff_sources:
+      - ".github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md#process"
+    capabilities:
+      - "Require the declared executor's current deterministic gate result before judgement-based review"
+      - "Apply canonical per-page, ownership, group/class/Security coverage, and six-lens gates"
+      - "Follow page-class strata, confirmations, and explicit staged review from 20.20-page-set-verification.md"
+      - "Enforce the exposure gate as an absolute stop"
+      - "Report pass, pass-with-gaps or fail with located, actionable findings"

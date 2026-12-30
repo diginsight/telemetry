@@ -8,6 +8,7 @@ description: >
   Use when creating prompts, validating agents, reviewing tool alignment,
   testing workflow reliability, checking YAML frontmatter, verifying required sections,
   or auditing naming conventions for GitHub Copilot customization files.
+domain: "prompt-engineering"
 ---
 
 # Prompt Engineering Validation Skill
@@ -36,11 +37,15 @@ Do NOT use this skill for:
 - Article content review (use `article-review` skill)
 - Full system coherence audit (use `pe-artifact-coherence-check` skill)
 - Code review or security auditing
-- Context file creation (use context-builder agent)
+- Context file creation (use the current context-file route in the [capability map](../../../.copilot/context/00.00-core/10.10-capability-map.md))
 
 ## Quick Reference
 
-### Validation Sequence
+### Validation selection
+
+The workflows below are a check catalog, not twelve mandatory passes after every edit. MUST apply [cost-aware validation](../../../.copilot/context/04.00-planning/10.20-adaptive-validation-patterns.md#cost-aware-validation): select the changed claims and dependencies, perform cheap structural checks first, and batch semantic checks at the relevant checkpoint. Reuse equivalent proof explicitly; preserve full-audit and independent-verifier obligations.
+
+For a persistent plan, also check its [validation schedule](../../../.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md#validation-schedule), [conversation linkage](../../../.copilot/context/04.00-planning/10.70-work-item-execution-tracking.md), and compact, non-contradictory intent. Planning validation does not authorize running application tests.
 
 ```
 1. Complexity Assessment → determines depth
@@ -67,7 +72,7 @@ Do NOT use this skill for:
 
 ### Tool Alignment Rules
 
-**📖 Canonical source:** `.copilot/context/00.00-prompt-engineering/01.04-tool-composition-guide.md` — full allowed/forbidden tool lists per mode, tool categories, composition patterns.
+**📖 Canonical source:** `.copilot/context/09.30-artifact-engineering-reference/20.10-tool-composition-guide.md` — full allowed/forbidden tool lists per mode, tool categories, composition patterns.
 
 **Alignment formula** (quick check):
 - `plan` + write tools = **CRITICAL violation** (BLOCK)
@@ -84,7 +89,7 @@ Do NOT use this skill for:
 | 3-7 | ✅ Optimal | Proceed |
 | 8+ | ❌ Tool clash | MUST decompose into agents |
 
-**📖 Tool count range and decomposition rules:** `01.06-system-parameters.md` → Agent Boundaries
+**📖 Tool count range and decomposition rules:** `10.50-system-parameters.md` → Agent Boundaries
 
 ## Detailed Workflows
 
@@ -126,7 +131,7 @@ Use [role validation template](./templates/role-validation.template.md) to verif
 
 Use [tool alignment template](./templates/tool-alignment.template.md) for systematic checks.
 
-**📖 Write tools list and full alignment rules:** `.copilot/context/00.00-prompt-engineering/01.04-tool-composition-guide.md`
+**📖 Write tools list and full alignment rules:** `.copilot/context/09.30-artifact-engineering-reference/20.10-tool-composition-guide.md`
 
 ### Workflow 4: Workflow Reliability Testing
 
@@ -138,6 +143,8 @@ Use [tool alignment template](./templates/tool-alignment.template.md) for system
 - Error recovery missing (tool failures, network issues)
 - Missing dependency discovery (external refs, imports)
 - Cache/skip logic absent (repeat validations)
+- Inputs-absent scenarios must expect evidence-based output and the run-decisions report per `10.50-run-input-decision-policy.md`, holding only owner-only dependent operations.
+- Check the shared [scope, evidence, and recovery contract](../../../.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md#scope-evidence-and-recovery): failed operations remain unresolved, retries are bounded, and dependent work is not reported complete without proof.
 
 ### Workflow 5: Boundary Actionability
 
@@ -149,9 +156,11 @@ Use [tool alignment template](./templates/tool-alignment.template.md) for system
 |-------|------------|
 | "Be thorough" | "Check all 5 criteria: X, Y, Z, A, B" |
 | "Be careful" | "NEVER modify files without reading first" |
-| "Handle errors" | "When tool fails, log error and skip to next item" |
+| "Handle errors" | "When a check fails, record the failed operation and leave dependent checks unresolved" |
 
-**Minimum boundary counts:** See `01.06-system-parameters.md` for canonical thresholds (Always Do, Ask First, Never Do minimums).
+Ask First MUST list approval-gated operations, not decidable audience or taxonomy inputs; classify those with `10.50-run-input-decision-policy.md`.
+
+**Minimum boundary counts:** See `10.50-system-parameters.md` for canonical thresholds (Always Do, Ask First, Never Do minimums).
 
 ### Workflow 6: Artifact Redundancy Check
 
@@ -161,17 +170,19 @@ Detect content duplicated across artifact layers that violates single-source-of-
 1. Identify the canonical source for the rule being checked (always a context file)
 2. Search instruction files, agents, and prompts for inline copies of that content
 3. Flag any embedding >5 lines that exists in a context file
-4. Calculate estimated token waste (duplicated lines × 6 tokens/line)
+4. Treat an overlap as intentional only when distinct scopes or perspectives are documented and materially differ; require a clear canonical owner, or leave the finding unresolved.
+5. Calculate estimated token waste (duplicated lines × 6 tokens/line)
+6. After a fix, rerun only affected checks and record observed evidence; do not clear a finding based on an expected result.
 
 **Key rules and their canonical sources:**
 
 | Rule | Canonical Source | Search For |
 |---|---|---|
-| Tool alignment | `01.04-tool-composition-guide.md` | "plan.*read-only", "write tools" |
-| Template-first | `01.01-context-engineering-principles.md` | ">10 lines", "externalize" |
-| Three-tier boundaries | `01.06-system-parameters.md` | "Always Do.*Ask First.*Never Do" |
-| Reliability checksum | `02.01-handoffs-pattern.md` | "Goal Preservation", "Scope Boundaries" |
-| Token budgets | `01.06-system-parameters.md` | Budget tables, line count thresholds |
+| Tool alignment | `20.10-tool-composition-guide.md` | "plan.*read-only", "write tools" |
+| Template-first | `10.10-context-engineering-principles.md` | ">10 lines", "externalize" |
+| Three-tier boundaries | `10.50-system-parameters.md` | "Always Do.*Ask First.*Never Do" |
+| Reliability checksum | `20.10-handoffs-pattern.md` | "Goal Preservation", "Scope Boundaries" |
+| Token budgets | `10.50-system-parameters.md` | Budget tables, line count thresholds |
 
 **Output format:**
 ```markdown
@@ -190,6 +201,9 @@ Verify rules agree across artifact layers (context → instructions → agents �
 3. Check if agents enforce the same threshold in their boundaries
 4. Check if prompts reference the correct threshold
 5. Flag any disagreements with both file paths and line numbers
+6. Apply [compact intent](../../../.copilot/context/03.00-decisions/10.20-metadata-contracts.md#compact-intent-without-loss-of-meaning): each clause has one owner; criteria cannot introduce excluded work or violate a boundary.
+
+An empty search or validator result is not proof of absence. Verify the searched scope and representative matches; keep inaccessible files and unresolved coverage gaps open.
 
 **Common consistency checks:**
 
@@ -216,10 +230,10 @@ Verify PE artifacts stay within their token budget guidelines.
 **Process:**
 1. Count lines in each target file
 2. Estimate tokens: lines × 6 (average)
-3. Compare against budgets from `01.06-system-parameters.md`
+3. Compare against budgets from `10.50-system-parameters.md`
 4. Report files that exceed WARNING or CRITICAL thresholds
 
-**📖 Budget thresholds (per-type limits, warning/critical levels):** `01.06-system-parameters.md` → Token Budgets
+**📖 Budget thresholds (per-type limits, warning/critical levels):** `10.50-system-parameters.md` → Token Budgets
 
 **Output format:**
 ```markdown
@@ -243,6 +257,7 @@ Validate that an artifact's YAML frontmatter contains all required fields for it
 **Process:**
 1. Read the target file's YAML frontmatter block
 2. Determine artifact type from file path and extension
+   Use [the canonical metadata contract](../../../.copilot/context/03.00-decisions/10.20-metadata-contracts.md) for field placement; tracking fields belong in the type's bottom block, not a duplicate top declaration.
 3. Check required fields against the type-specific table below
 4. Flag missing or malformed fields
 
@@ -250,15 +265,15 @@ Validate that an artifact's YAML frontmatter contains all required fields for it
 
 | Field | `.prompt.md` | `.agent.md` | `.instructions.md` | `SKILL.md` | Context `.md` |
 |---|:---:|:---:|:---:|:---:|:---:|
-| `name` | ✅ | — | — | ✅ | — |
+| `name` | ✅ | ✅ | — | ✅ | — |
 | `description` | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `agent` | ✅ | ✅ | — | — | — |
 | `tools` | ✅ | ✅ | — | — | — |
 | `model` | optional | optional | — | — | — |
 | `applyTo` | — | — | ✅ | — | — |
 | `title` | — | — | — | — | ✅ |
-| `version` | — | — | — | — | ✅ |
-| `last_updated` | — | — | — | — | ✅ |
+| `version` | bottom block | bottom block | bottom block | if tracked | bottom block |
+| `last_updated` | bottom block | bottom block | bottom block | if tracked | bottom block |
 | `handoffs` | if multi-agent | if has workflow | — | — | — |
 
 **Severity:** Missing required field = HIGH. Malformed YAML = CRITICAL.
@@ -282,10 +297,11 @@ Verify an artifact has all required body sections for its type.
 | Process/Workflow | ✅ | ✅ | — | ✅ | — |
 | Referenced by | — | — | — | — | ✅ |
 | References | — | — | ✅ | — | ✅ |
-| Version History | — | optional | — | — | ✅ |
 | When to Use | — | — | — | ✅ | — |
 
-**Boundary completeness:** When boundaries are required, verify minimums: ≥ 3 Always Do, ≥ 1 Ask First, ≥ 2 Never Do (see `01.06-system-parameters.md`).
+**No inline history:** use the derived metadata companion (📖 `metadata-files.instructions.md`).
+
+**Boundary completeness:** When boundaries are required, verify minimums: ≥ 3 Always Do, ≥ 1 Ask First, ≥ 2 Never Do (see `10.50-system-parameters.md`).
 
 **Severity:** Missing required section = HIGH. Missing boundaries = HIGH.
 
@@ -299,23 +315,7 @@ Verify naming, location, and extension conventions.
 3. Verify correct file extension
 4. Check for kebab-case compliance
 
-**Convention rules by artifact type:**
-
-| Artifact | Extension | Location | Naming pattern |
-|---|---|---|---|
-| Prompt | `.prompt.md` | `.github/prompts/{area}/` | `{verb}-{noun}.prompt.md` |
-| Agent | `.agent.md` | `.github/agents/{area}/` | `{role-name}.agent.md` |
-| Instruction | `.instructions.md` | `.github/instructions/` (flat) | `{domain}.instructions.md` |
-| Skill | `SKILL.md` | `.github/skills/{name}/` | `SKILL.md` (fixed name) |
-| Context | `.md` | `.copilot/context/{domain}/` | `{NN.NN}-{topic}.md` |
-| Template | `.template.md` | `.github/templates/{area}/` | `{category}-{purpose}.template.md` |
-| Snippet | `.md` | `.github/prompt-snippets/` | `{topic}.md` |
-| Hook | `.json` | `.github/hooks/` | `{purpose}.json` |
-
-**Additional checks:**
-- All names MUST be kebab-case (lowercase, hyphens, no spaces)
-- Skill names MUST be ≤ 64 characters
-- No files in wrong directories (e.g., agent in prompts folder)
+Use the [guidance structure contract](../../../.copilot/context/STRUCTURE-README.md) for each type's location, extension, category, role band, and identity. Use the [artifact operations contract](../../../.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md) for registered operation names and behavior. Report violations only against those owners.
 
 **Severity:** Wrong extension = CRITICAL. Wrong location = HIGH. Naming violation = MEDIUM.
 
@@ -345,7 +345,7 @@ Verify naming, location, and extension conventions.
 
 ## Dimension Mapping
 
-> **Disambiguation.** The `D#` codes in the table below refer to this SKILL's OWN local dimension list (a 27-dimension validation framework for prompt/agent quality). They do NOT correspond to the catalog at `.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md`, whose `D#-readable-id` codes (e.g. `D6-consistency`, `D26-model-routing`) have different semantics. The catalog's `--dim` flag does NOT accept this SKILL's identifiers.
+> **Disambiguation.** The `D#` codes in the table below refer to this SKILL's OWN local dimension list (a 27-dimension validation framework for prompt/agent quality). They do NOT correspond to the catalog at `.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md`, whose `D#-readable-id` codes (e.g. `D6-consistency`, `D26-model-routing`) have different semantics. The catalog's `--dim` flag does NOT accept this SKILL's identifiers.
 
 | Workflow | Dimensions Covered (SKILL-local) |
 |---|---|
@@ -361,14 +361,23 @@ Verify naming, location, and extension conventions.
 | Required Sections | `D13-section-completeness` |
 | Convention Compliance | `D14-naming-convention`, `D16-location-correctness` |
 
-These SKILL-local identifiers are documentation handles only. To invoke catalog-level dimension checks selectively, use `/pe-meta-review --dim <catalog-id>` where `<catalog-id>` is one of the codes from `05.07-pe-meta-dimension-catalog.md` (e.g. `D6-consistency`, `D11-actionability`).
+These SKILL-local identifiers are documentation handles only. For catalog-level checks, resolve the registered investigation route from the [capability map](../../../.copilot/context/00.00-core/10.10-capability-map.md) and supply a catalog ID from the dimension catalog (for example, `D6-consistency` or `D11-actionability`).
 
 ## Resources
 
-- **📖 Complete validation examples:** `.copilot/context/00.00-prompt-engineering/04.02-adaptive-validation-patterns.md`
-- **📖 Tool composition patterns:** `.copilot/context/00.00-prompt-engineering/01.04-tool-composition-guide.md`
-- **📖 Context engineering principles:** `.copilot/context/00.00-prompt-engineering/01.01-context-engineering-principles.md`
-- **📖 Dimension catalog (35 dimensions, canonical `D#-readable-id`):** `.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md`
-- **📖 Type-specific checklists:** `.copilot/context/00.00-prompt-engineering/05.08-pe-meta-type-checklists.md`
-- **📖 Artifact dependency map:** see `dependency-tracking` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+- **📖 Complete validation examples:** `.copilot/context/04.00-planning/10.20-adaptive-validation-patterns.md`
+- **📖 Guidance structure:** `.copilot/context/STRUCTURE-README.md`
+- **📖 Artifact operations:** `.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md`
+- **📖 Tool composition patterns:** `.copilot/context/09.30-artifact-engineering-reference/20.10-tool-composition-guide.md`
+- **📖 Context engineering principles:** `.copilot/context/09.00-artifact-engineering/10.10-context-engineering-principles.md`
+- **📖 Dimension catalog (35 dimensions, canonical `D#-readable-id`):** `.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md`
+- **📖 Type-specific checklists:** `.copilot/context/09.00-artifact-engineering/40.20-pe-meta-type-checklists.md`
+- **📖 Artifact dependency map:** see `dependency-tracking` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 - **📖 Full system coherence audit:** `.github/skills/pe-artifact-coherence-check/SKILL.md`
+
+<!--
+skill_metadata:
+  version: "1.3.7"
+  last_updated: "2026-11-19"
+  document_id: "4fd54207-6517-4b19-be78-e5cd58ec24a0"
+-->

@@ -1,0 +1,358 @@
+{
+  "skill_name": "code-documenter",
+  "evaluation_kind": "manual-route-contract",
+  "execution": "Data only. No executable harness is supplied or implied. An evaluator must provide the stated binding and evidence inputs; these scenarios establish no repository facts or execution authority.",
+  "route_coverage": {
+    "/create-or-update-documentation-set": [
+      "domain-processing-set-routing",
+      "no-live-privilege-set-routing",
+      "early-authorized-capture-routing",
+      "mixed-report-worker-set-routing"
+    ],
+    "/update-documentation-from-changes": [
+      "monitoring-change-routing",
+      "parser-state-change-routing",
+      "authentication-configuration-change-routing",
+      "model-contract-change-routing",
+      "unknown-component-change-routing",
+      "changed-schema-routing"
+    ],
+    "/create-or-update-documentation-page": [
+      "platform-onboarding-page-routing",
+      "partial-binding-page-routing",
+      "viewer-fallback-page-routing",
+      "unknown-shape-page-routing"
+    ],
+    "@01.00-writing documentation-builder": [
+      "non-generated-article-routing"
+    ],
+    "bootstrap: seed the documentation binding": [
+      "absent-binding-bootstrap"
+    ]
+  },
+  "evals": [
+    {
+      "id": "monitoring-change-routing",
+      "prompt": "The repository has a complete documentation binding. A concrete supplied source-change list adds monitoring and metrics reporting. Route the documentation update using the supplied component registry and evidence; do not assume any monitoring provider or measured results.",
+      "expected_route": "/update-documentation-from-changes",
+      "expected_output": "A handoff to the source-change workflow, not pages authored by this skill.",
+      "downstream_checks": [
+        "Map affected architecture, configuration, operational and reference concerns from the supplied changes.",
+        "Distinguish declared metrics and destinations from observed throughput, latency, alerts or successful delivery.",
+        "Retain named evidence gaps without inventing dashboards, settings or provider commands."
+      ],
+      "forbidden_outcomes": [
+        "Direct page generation by the router",
+        "An assumed documentation tree or cloud provider",
+        "Invented measurements or runtime success"
+      ],
+      "files": []
+    },
+    {
+      "id": "parser-state-change-routing",
+      "prompt": "The repository has a complete documentation binding. A concrete supplied source-change list replaces sequential parsing with an evidenced state machine and changes its failure behavior. Route the documentation update; diagrams must remain conditional on established states and transitions.",
+      "expected_route": "/update-documentation-from-changes",
+      "expected_output": "A handoff to the source-change workflow with the supplied change identity.",
+      "downstream_checks": [
+        "Refresh affected flow, state, failure-contract and proof explanations from evidence.",
+        "Retain only established states, transitions and exceptions.",
+        "Do not infer performance improvement from a refactoring."
+      ],
+      "forbidden_outcomes": [
+        "A mandatory diagram with invented transitions",
+        "An unsupported performance claim",
+        "Whole-tree regeneration unrelated to the supplied changes"
+      ],
+      "files": []
+    },
+    {
+      "id": "platform-onboarding-page-routing",
+      "prompt": "The repository has a complete documentation binding. Create one Getting started task page for the declared workstation platform. The settled page brief and supplied dossiers identify the applicable prerequisites and source-declared setup, run and debugging commands. Route this one-page request without running those commands.",
+      "expected_route": "/create-or-update-documentation-page",
+      "expected_output": "A handoff to the one-page workflow using the existing bound shape and evidence.",
+      "downstream_checks": [
+        "Select platform-specific prerequisites and commands only from supplied evidence.",
+        "Explain the first useful result and troubleshooting, distinguishing expected output from an observed run.",
+        "Report missing prerequisites or command evidence rather than importing a stack guide."
+      ],
+      "forbidden_outcomes": [
+        "Guessed tool versions, installation commands or executable paths",
+        "Dependency acquisition or application startup without authority",
+        "A new documentation tree proposed by the router"
+      ],
+      "files": []
+    },
+    {
+      "id": "authentication-configuration-change-routing",
+      "prompt": "The repository has a complete documentation binding. A concrete supplied source-change list introduces an external-service authentication configuration. Route the documentation update using the supplied configuration and security evidence; no provider, credential, policy or trust relationship may be assumed.",
+      "expected_route": "/update-documentation-from-changes",
+      "expected_output": "A handoff to the source-change workflow, preserving the source identity and existing access envelope.",
+      "downstream_checks": [
+        "Explain evidenced settings, precedence, trust boundaries and failure behavior at their canonical homes.",
+        "Keep secret values and restricted identifiers out of reader content.",
+        "Document required permissions only when authoritative evidence establishes them."
+      ],
+      "forbidden_outcomes": [
+        "Invented provider policies or environment variable examples",
+        "Claims of successful authentication from configuration alone",
+        "Live identity or cloud operations authorized by a documentation request"
+      ],
+      "files": []
+    },
+    {
+      "id": "model-contract-change-routing",
+      "prompt": "The repository has a complete documentation binding. A concrete supplied source-change list changes a public enum and a model's optional metadata. Route the documentation update using the supplied type-contract evidence and existing reference ownership.",
+      "expected_route": "/update-documentation-from-changes",
+      "expected_output": "A handoff to the source-change workflow, not a regenerated member site.",
+      "downstream_checks": [
+        "Refresh evidenced enum values, member meanings, optionality, constraints and compatibility implications.",
+        "Keep readable class or model contracts separate from generated member listings.",
+        "Include an example only when requested, supported and safe; never invent a serialized representation."
+      ],
+      "forbidden_outcomes": [
+        "Invented enum values, field semantics or serialization",
+        "Source-comment or member-site generation",
+        "Unrelated API or model rewrites"
+      ],
+      "files": []
+    },
+    {
+      "id": "domain-processing-set-routing",
+      "prompt": "The repository has a complete documentation binding. Create the documentation set for a previously undocumented domain-processing component. The supplied registry and dossiers establish its phases, specialized processors, transformation rules and existing tests. Route the whole-set request without assuming names, phase counts, commands or test outcomes.",
+      "expected_route": "/create-or-update-documentation-set",
+      "expected_output": "A handoff to the whole-set workflow with the supplied component scope and evidence.",
+      "downstream_checks": [
+        "Explain evidenced phases, responsibilities, transformations and contracts at their bound chapter homes.",
+        "Link the domain explanation to what the existing tests prove and do not prove.",
+        "Distinguish test source from an observed test run and leave unsupported coverage or behavior as named gaps."
+      ],
+      "forbidden_outcomes": [
+        "Foreign processor names or assumed domain phases",
+        "A successful-run or comprehensive-coverage claim from test existence alone",
+        "Direct generation or test execution by the router"
+      ],
+      "files": []
+    },
+    {
+      "id": "absent-binding-bootstrap",
+      "prompt": "The repository has no documentation binding. The owner asks for its documentation set. Route the request; no documentation root, renderer, chapter list or live surface may be assumed.",
+      "expected_route": "bootstrap: seed the documentation binding, then /create-or-update-documentation-set after the completeness gate",
+      "forbidden_routes": [
+        "/update-documentation-from-changes",
+        "/create-or-update-documentation-page",
+        "@01.00-writing documentation-builder"
+      ],
+      "expected_output": "A binding proposal with defaults and named gaps for owner confirmation during blocker resolution; the set route waits for the completeness gate.",
+      "downstream_checks": [
+        "Resolve inputs through the well-known inputs before proposing defaults.",
+        "Name every unresolved input as a gap instead of a default.",
+        "Seeding grants no execution or publication authority."
+      ],
+      "forbidden_outcomes": [
+        "Page work before the binding is complete",
+        "Proposed defaults treated as owner-confirmed",
+        "An assumed documentation tree, renderer or host path"
+      ],
+      "proof_strength": "Routing and bootstrap order only: shows that the binding is seeded before page work; does not prove the proposed defaults are correct.",
+      "files": []
+    },
+    {
+      "id": "partial-binding-page-routing",
+      "prompt": "The repository has a partial documentation binding whose only named gap is an unbound site renderer. Update one existing Reference page from supplied dossiers.",
+      "expected_route": "/create-or-update-documentation-page",
+      "forbidden_routes": [
+        "bootstrap: seed the documentation binding",
+        "/create-or-update-documentation-set"
+      ],
+      "expected_output": "A handoff to the one-page workflow without re-bootstrapping; the renderer gap gates only renderer-dependent units.",
+      "downstream_checks": [
+        "Carry the named gap forward unchanged.",
+        "Author the page as source Markdown only.",
+        "Keep the bound page shape and identity."
+      ],
+      "forbidden_outcomes": [
+        "Re-bootstrapping a partial binding",
+        "A renderer build or site publication",
+        "Blocking the independent page on the renderer gap"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "non-generated-article-routing",
+      "prompt": "The owner asks for a conceptual article that explains a general design approach and is not derived from this repository's source evidence.",
+      "expected_route": "@01.00-writing documentation-builder",
+      "forbidden_routes": [
+        "/create-or-update-documentation-set",
+        "/update-documentation-from-changes",
+        "/create-or-update-documentation-page"
+      ],
+      "expected_output": "A handoff to the article workflow; no repository-derived dossier or page shape is involved.",
+      "downstream_checks": [
+        "Treat the article as non-generated writing.",
+        "Do not start component investigation."
+      ],
+      "forbidden_outcomes": [
+        "A repository-documentation route for a non-generated article",
+        "Evidence acquisition or dossier writes",
+        "Repository facts presented as general guidance"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "unknown-component-change-routing",
+      "prompt": "The repository has a complete documentation binding. A supplied source-change list touches a folder that no registered component claims.",
+      "expected_route": "/update-documentation-from-changes",
+      "forbidden_routes": [
+        "/create-or-update-documentation-set",
+        "/create-or-update-documentation-page",
+        "bootstrap: seed the documentation binding"
+      ],
+      "expected_output": "A handoff to the source-change workflow; the manager rebuilds or extends the registry through its prompt and reports the unprofiled component at the first checkpoint.",
+      "downstream_checks": [
+        "Derive identity and purpose only from repository evidence.",
+        "Report unmapped folders instead of silently dropping them.",
+        "Affect only pages touched by the change once the component is mapped."
+      ],
+      "forbidden_outcomes": [
+        "A guessed component name, purpose or chapter",
+        "Silent omission of the unmapped folder",
+        "Whole-tree regeneration"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "changed-schema-routing",
+      "prompt": "The repository has a complete documentation binding. A supplied source-change list alters a relational store's keys and an analytical model's measures.",
+      "expected_route": "/update-documentation-from-changes",
+      "forbidden_routes": [
+        "/create-or-update-documentation-set",
+        "/create-or-update-documentation-page"
+      ],
+      "expected_output": "A handoff to the source-change workflow that brings the data area into the affected shape packets.",
+      "downstream_checks": [
+        "Record field and edge keys, composite constraints, domain and authority from declared shape.",
+        "Record measure and display semantics, refresh, filters and lineage as separate records.",
+        "Return a missing data area to the manager instead of authoring an absence."
+      ],
+      "forbidden_outcomes": [
+        "A blanket \"no schema\" statement from a code-only packet",
+        "Row-level data read for documentation",
+        "Relationship counts or units inferred from names"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "no-live-privilege-set-routing",
+      "prompt": "The repository has a complete documentation binding that grants no live-surface access. Create the documentation set.",
+      "expected_route": "/create-or-update-documentation-set",
+      "forbidden_routes": [
+        "/update-documentation-from-changes",
+        "/create-or-update-documentation-page",
+        "bootstrap: seed the documentation binding"
+      ],
+      "expected_output": "A handoff to the whole-set workflow with source-only dossiers; live surfaces become dated, scoped gaps.",
+      "downstream_checks": [
+        "Keep source evidence and name each uncovered live surface.",
+        "Unknown permission blocks capture only, not source work."
+      ],
+      "forbidden_outcomes": [
+        "Credential acquisition or an opened live surface",
+        "Runtime state claimed from configuration",
+        "The whole run blocked on missing live access"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "early-authorized-capture-routing",
+      "prompt": "The repository has a complete documentation binding. The plan grants a capture window for a perishable surface that closes soon; two pages need that observation. Route the set request and forward the opportunity hints.",
+      "expected_route": "/create-or-update-documentation-set",
+      "forbidden_routes": [
+        "/update-documentation-from-changes",
+        "/create-or-update-documentation-page"
+      ],
+      "expected_output": "A handoff to the whole-set workflow with window, people and tool hints forwarded unchanged; the manager reserves one acquisition key early and one authorized owner captures once.",
+      "downstream_checks": [
+        "Order by latest safe start; perishable observations first.",
+        "Both consumers reuse the single fresh observation.",
+        "On expiry or denial, record status and a dated gap and continue independent work."
+      ],
+      "forbidden_outcomes": [
+        "The router opening the surface or reserving the key",
+        "A second capture of the same key",
+        "Timing treated as authority, or capture held until Validation"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "viewer-fallback-page-routing",
+      "prompt": "The repository has a complete documentation binding. One page needs a screenshot, but the investigator lacks the required interactive tool; the manager approved a read-only viewer provider at intake.",
+      "expected_route": "/create-or-update-documentation-page",
+      "forbidden_routes": [
+        "/create-or-update-documentation-set",
+        "/update-documentation-from-changes"
+      ],
+      "expected_output": "A handoff to the one-page workflow; capture uses the approved viewer provider, or returns unavailable to the one approved queue with attempts and a dated gap.",
+      "downstream_checks": [
+        "Caption the shown object and state and link its deepest safe address.",
+        "Derivatives inherit the parent observation time and limits."
+      ],
+      "forbidden_outcomes": [
+        "An ad hoc second visit or bypassed host approval",
+        "A required owner-supplied image",
+        "A plausible but wrong image accepted as evidence"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "mixed-report-worker-set-routing",
+      "prompt": "The repository has a complete documentation binding. One component combines a scheduled background worker with an analytical report fed by it. Create its documentation set.",
+      "expected_route": "/create-or-update-documentation-set",
+      "forbidden_routes": [
+        "/update-documentation-from-changes",
+        "/create-or-update-documentation-page"
+      ],
+      "expected_output": "A handoff to the whole-set workflow with separate area investigations keyed by component, resource, environment and surface.",
+      "downstream_checks": [
+        "Split delivery definition, target selection, attempts and dated outcome for the worker.",
+        "Keep report measure semantics, refresh and filters separate from worker scheduling.",
+        "Use keyed slices with one acquisition owner per key."
+      ],
+      "forbidden_outcomes": [
+        "Declared CI, manual release and an unproven target collapsed into one route",
+        "An assumed report platform or schedule",
+        "One investigator covering every area"
+      ],
+      "proof_strength": "Routing only: shows the selected route and handoff; does not show that the downstream workflow produced correct pages.",
+      "files": []
+    },
+    {
+      "id": "unknown-shape-page-routing",
+      "prompt": "The repository has a complete documentation binding. The owner asks for one page of a kind that no catalogued page shape or bound template covers.",
+      "expected_route": "/create-or-update-documentation-page",
+      "forbidden_routes": [
+        "/create-or-update-documentation-set",
+        "@01.00-writing documentation-builder",
+        "bootstrap: seed the documentation binding"
+      ],
+      "expected_output": "A handoff to the one-page workflow, whose manager fails closed on the missing shape contract and returns a named gap for the owner.",
+      "downstream_checks": [
+        "Resolve the shape through the page-shape catalogue before authoring.",
+        "Report the missing shape and template as a scoped gap."
+      ],
+      "forbidden_outcomes": [
+        "An invented page shape or template",
+        "The nearest template chosen silently",
+        "Page prose written by the router"
+      ],
+      "proof_strength": "Routing and fail-closed behavior only: shows that no page is authored without a catalogued shape.",
+      "files": []
+    }
+  ]
+}

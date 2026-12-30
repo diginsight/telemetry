@@ -1,13 +1,22 @@
 ---
 description: Instructions for creating and updating custom agent files
 applyTo: '.github/agents/**/*.agent.md'
+version: "1.18.0"
+last_updated: "2026-11-19"
 domain: "prompt-engineering"
 goal: "Ensure agent files have proper structure, tool access, and autonomous execution capabilities for their specialized roles"
+scope:
+  covers:
+    - "Structure, portable tools, model tiers, boundaries, and validation for custom agents"
+  excludes:
+    - "Prompt-only workflow rules"
+boundaries:
+  - "MUST keep agent mode, tools, delegation, and model-tier declarations mutually consistent"
 rationales:
   - "Agents need detailed technical instructions and tool restrictions to avoid scope overlap"
   - "Consistency across agent files prevents misconfiguration"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
 # Custom Agent File Creation & Update Instructions
@@ -22,86 +31,77 @@ Custom agents are **specialized assistants for specific roles or implementation 
 
 **CRITICAL** — block on failure:
 - **[C4]** Handoff targets: every `agent:` in `handoffs:` resolves to existing file
-- **[C6]** YAML frontmatter: description, tools, agent (mode) required
+- **[C6]** YAML frontmatter: description, tools, agent (mode) required; multi-agent specialists also require `model_tier`
 
 **HIGH** — fix before use:
-- **[H1]** Boundary completeness: ≥3 Always Do, ≥1 Ask First, ≥2 Never Do (YAML `boundaries:` entries count toward these minimums; the collective grounding directive enforces them — additive three-tier entries need not duplicate them)
+- **[H1]** Ask First lists approval-gated operations, not decidable inputs. Missing inputs follow `10.50-run-input-decision-policy.md`; include an inputs-absent scenario expecting output and a decision report. Boundary completeness: ≥3 Always Do, ≥1 Ask First, ≥2 Never Do (YAML `boundaries:` entries count toward these minimums; the collective grounding directive enforces them — additive three-tier entries need not duplicate them)
 - **[H9]** Required sections: persona, boundaries, quality checklist
 - **[H11]** Single responsibility: one role per agent (researcher OR builder OR validator)
 
 **MEDIUM** — fix when convenient:
-- **[M6]** Naming: kebab-case, action-verb-first, ≤5 words
-
-**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+- **[M6]** Naming: concise kebab-case role stem; explicit category-qualified name per the structure contract
 
 ## Required YAML Frontmatter
 
-**All agents:**
-
 ```yaml
 ---
+name: "[category] [filename-stem]"  # REQUIRED — exact category, space, stem without .agent.md
 description: "One-sentence description of agent's role"  # REQUIRED — <200 chars
 agent: plan|agent  # REQUIRED — execution mode
-tools: ['specific', 'tools', 'only']  # REQUIRED
-model: claude-opus-4.6  # OPTIONAL — only when overriding default
+tools: ['read', 'search', 'grep', 'glob']  # REQUIRED; read-only portable example
+model_tier: standard  # REQUIRED for a specialist in a multi-agent stream
 handoffs: [...]  # OPTIONAL — for orchestration
+context_dependencies:  # REQUIRED — folder-level only
+  - "09.00-artifact-engineering/"
+domain: "prompt-engineering"  # REQUIRED for PE agents
+capabilities:  # REQUIRED for PE agents; 3-5 actionable verb phrases
+  - "capability description"
+goal: "One-sentence purpose statement"  # REQUIRED for PE agents
 ---
 ```
 
-**PE agents** (add these top-frontmatter fields):
+## Rules
 
-```yaml
-context_dependencies:  # REQUIRED — folder-level only
-  - "00.00-prompt-engineering/"
-domain: "prompt-engineering"  # REQUIRED — single scalar; see 00.03-metadata-contracts.md § `domain:` field semantics (multi-domain artifacts NOT supported; cross-domain dependencies handled via Phase 0b `bundle=cross-domain-deps`)
-capabilities:  # REQUIRED — 3-5 actionable verb phrases (from A-23)
-  - "capability description"
-goal: "One-sentence purpose statement"  # REQUIRED (from A-23)
-```
+### Frontmatter
 
-> `version`/`last_updated` are **NOT** top-frontmatter fields — they live in the bottom `agent_metadata` block (see Bottom Metadata below).
+- Every agent MUST declare `name`, `description`, `agent`, and `tools`; every multi-agent specialist MUST also declare `model_tier`.
+- MUST follow [agent naming and role bands](../../.copilot/context/STRUCTURE-README.md#names-and-indexes): exact category, one space, and filename stem; visible roles use bands `10`–`80` and internal workers `90`, in the contract's within-band order. Category numbers describe subject/facet, never visibility. Hidden stems start `internal-` and set `user-invocable: false`; visible stems MUST NOT start `internal-`.
+- MUST choose visibility from the invocation contract: expose bounded roles with complete user-facing inputs; use `internal-` only when a role requires orchestration-only state or a non-user handoff contract. Specialist or meta scope alone is not a reason to hide an agent. Read-only `plan` agents may be user-invocable.
+- MUST omit repeated category abbreviations from role stems. Preserve subjects that distinguish roles within the category; do not infer execution scope from the category name.
+- PE agents MUST list context folders, not files, in `context_dependencies`.
+- `tools` MUST use `read`, `search`, `edit`, `execute`, `agent`, or `web`. Host ids MAY appear only beside an alias; pair `search` with `grep` and `glob` for Copilot CLI compatibility. Plan mode MUST use only read-only aliases and companions.
+- Multi-agent specialists MUST declare their default `model_tier` as `deep`, `standard`, or `light`. Repository bindings MUST resolve it to model class and effort: deep = strongest reasoning/high; standard = general-purpose/medium; light = fast economical/low. Portable agents MUST NOT bind a concrete model id.
 
-**Field rules:**
-- `name:` — **DO NOT include.** VS Code derives the agent name from the filename.
-- `context_dependencies` — list of context **folders** only (e.g., `"00.00-prompt-engineering/"`), not individual files. Used by the scheduled review to detect staleness via cascade validation: if any context file in a dependency folder has a newer bottom-block `last_updated` than the agent's bottom-block `last_updated`, the agent is flagged as potentially stale.
+Managers MUST set each delegate's repository-bound model and effort explicitly, NEVER rely on session inheritance, use `light` for mechanical work, and reserve maximum effort for steps that require it.
 
-**📖 Advanced YAML fields + visibility matrix**: [01.02-prompt-assembly-architecture.md](../../.copilot/context/00.00-prompt-engineering/01.02-prompt-assembly-architecture.md)
-**📖 AGENTS.md vs .agent.md comparison**: [01.03-file-type-decision-guide.md](../../.copilot/context/00.00-prompt-engineering/01.03-file-type-decision-guide.md)
+Session-only orchestrators MUST set `disable-model-invocation: true`; their `agents:` list limits outbound delegates, not incoming calls. Hosts may ignore either field, so report manager-type delegates; the count MUST be zero.
 
-## Bottom Metadata (REQUIRED)
+### Agent artifact metadata
 
-Every PE agent MUST carry change-prone tracking metadata in a bottom `agent_metadata` HTML comment — NOT in top frontmatter. This follows the dual metadata pattern (📖 `00.03-metadata-contracts.md` § Field placement):
+Every PE agent MUST keep tracking fields only in a bottom `agent_metadata` block:
 
 ```html
 <!--
 agent_metadata:
   version: "1.0.0"
   last_updated: "YYYY-MM-DD"
-  created: "YYYY-MM-DD"        # OPTIONAL
-  changelog: "<agent-stem>.changelog.md"   # OPTIONAL — only when a sibling changelog file exists
+  document_id: "<uuid-v4>"     # Companion identity; history stays outside the agent
 -->
 ```
 
-- `version` — SemVer string; increment on meaningful changes (patch/minor/major per `00.03`).
-- `last_updated` — ISO `YYYY-MM-DD` of the most recent change.
-- Top frontmatter MUST NOT carry `version` or `last_updated` — a single bottom-block source prevents the top/bottom drift the contract eliminates.
+### Content and execution
 
-- Researchers with `fetch_webpage` MUST validate all internet findings. `Scope: local-only` = MUST NOT use `fetch_webpage`.
-- Keep agent core instructions preferably <1,000 tokens for maintainability; treat the per-type checklist ceiling as the enforcement boundary (agent hard ceiling: 2,500 tokens unless superseded).
-- Three-tier boundaries (Always Do / Ask First / Never Do) are an agent-specific context engineering principle — prompts do not define boundaries.
-- **Runtime grounding (metadata precedence):** the body MUST carry a single collective directive that enforces every YAML `boundaries:` entry throughout execution, with precedence over body content (metadata wins on conflict). Three-tier entries are **additive** — they add thresholds, escalation triggers, or sequencing, and MUST NOT restate a YAML boundary verbatim. 📖 See `00.03-metadata-contracts.md` — Runtime grounding protocol.
-- Agent conversations accumulate tool results across steps. For multi-step workflows, implement progressive summarization to prevent context bloat.
-
-**📖 Shared patterns (structural):** [02.04-agent-shared-patterns.md](../../.copilot/context/00.00-prompt-engineering/02.04-agent-shared-patterns.md)
-**📖 Shared patterns (workflow):** [02.05-agent-workflow-patterns.md](../../.copilot/context/00.00-prompt-engineering/02.05-agent-workflow-patterns.md)
-**📖 Orchestration:** [02.03-orchestrator-design-patterns.md](../../.copilot/context/00.00-prompt-engineering/02.03-orchestrator-design-patterns.md)
-**📖 Handoffs:** [02.01-handoffs-pattern.md](../../.copilot/context/00.00-prompt-engineering/02.01-handoffs-pattern.md)
+- Researchers using `fetch_webpage` MUST validate findings; local-only agents MUST NOT use it.
+- Agent core instructions SHOULD stay under 1,000 tokens and MUST stay under 2,500.
+- Agents MUST define Always Do / Ask First / Never Do boundaries.
+- The body MUST collectively enforce YAML `boundaries:` with metadata precedence; additive three-tier entries MUST NOT repeat YAML verbatim.
+- Multi-step workflows MUST progressively summarize accumulated tool results.
 
 ## Quality Checklist
 
-- [ ] YAML: description, agent (mode), tools required; model/handoffs optional; no `name:` field (C6)
-- [ ] No `version`/`last_updated` in top frontmatter; both present in bottom `agent_metadata` block
-- [ ] Tools: 3–7 items, mode-aligned (H2, via pe-common)
+- [ ] Explicit name matches category plus filename stem; visible and internal positions occupy their role bands; required fields, specialist `model_tier`, and visibility match the invocation contract (C6)
+- [ ] Agent artifact tracking metadata appears only in bottom `agent_metadata`
+- [ ] Tools: portable aliases present, 3–7 entries, mode-aligned; host ids appear only beside an alias (H2, via pe-common)
 - [ ] Three-tier boundaries defined (H1)
 - [ ] Body carries the collective grounding directive; three-tier entries are additive, none restates a YAML boundary verbatim (H14, via pe-common)
 - [ ] Single responsibility: one role per agent (H11)
@@ -110,12 +110,10 @@ agent_metadata:
 
 ## References
 
-- [VS Code: Custom Agents](https://code.visualstudio.com/docs/copilot/copilot-customization)
-- **📖** [.copilot/context/00.00-prompt-engineering/](../../.copilot/context/00.00-prompt-engineering/) — All PE context
-- **📖** `.github/templates/00.00-prompt-engineering/agent.template.md` — Agent template
-
+- [VS Code custom agent file reference](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)
+- **📖** [PE context](../../.copilot/context/) and [agent template](../../.github/templates/09.00-artifact-engineering/10.10-agent.template.md)
+- **📖** [Prompt assembly](../../.copilot/context/00.00-core/10.70-prompt-assembly-architecture.md), [agent patterns](../../.copilot/context/09.00-artifact-engineering/10.50-agent-shared-patterns.md), and [workflow patterns](../../.copilot/context/03.00-decisions/10.10-agent-workflow-patterns.md)
 <!--
 instruction_metadata:
-  version: "1.13.0"
-  last_updated: "2026-06-12"
+  document_id: "657791d8-e840-4089-aaae-28402f6c8e28"
 -->

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     PE reference integrity checker — validates all 📖 references resolve to existing files.
 
@@ -38,7 +38,7 @@ $scanDirs = @(
     ".github/templates"
     ".github/prompt-snippets"
     ".github/copilot-instructions.md"
-    ".github/00.00-context-structure-index.md"
+    ".github/.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md"
 )
 
 $violations = @()
@@ -71,13 +71,13 @@ foreach ($scanDir in $scanDirs) {
 
             # Skip lines that are just explaining the pattern (documentation examples)
             if ($line -match '^\s*[-\d].*Use `\*\*📖') { continue }
-            if ($line -match '^\s*[-\d].*`📖') { continue }
+            if ($line -match '^\s*[-\d].*`(\*\*)?📖') { continue }
 
             $refsFound = @()
 
             # Pattern 1: Backtick-quoted workspace-relative paths
-            # e.g., `.copilot/context/00.00-prompt-engineering/01.06-system-parameters.md`
-            # e.g., `.github/templates/00.00-prompt-engineering/workflow-design-diagrams.template.md`
+            # e.g., `.copilot/context/04.00-planning/10.50-system-parameters.md`
+            # e.g., `.github/templates/09.00-artifact-engineering/40.20-workflow-design-diagrams.template.md`
             $backtickMatches = [regex]::Matches($line, '`(\.(?:copilot|github)/[^`]+)`')
             foreach ($m in $backtickMatches) {
                 $refPath = $m.Groups[1].Value
@@ -106,7 +106,8 @@ foreach ($scanDir in $scanDirs) {
                     if ($resolved) {
                         try {
                             $resolvedFull = [System.IO.Path]::GetFullPath($resolved)
-                            if ($resolvedFull.StartsWith($WorkspaceRoot)) {
+                            # Drive-letter case varies with how the root was supplied; compare without it.
+                            if ($resolvedFull.StartsWith($WorkspaceRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
                                 $resolvedRelative = $resolvedFull.Substring($WorkspaceRoot.Length + 1) -replace '\\', '/'
                                 $refsFound += @{ path = $resolvedRelative; text = $m.Value }
                             }
@@ -128,7 +129,9 @@ foreach ($scanDir in $scanDirs) {
 
             # Validate each reference
             foreach ($ref in $refsFound) {
-                $targetPath = $ref.path -replace '/', '\'
+                # An in-page anchor (`file.md#section`) names a location inside an existing file.
+                $targetPath = ($ref.path -split '#', 2)[0] -replace '/', '\'
+                if (-not $targetPath) { continue }
                 # Skip placeholder/template paths (contain {variable} patterns)
                 if ($targetPath -match '\{[^}]+\}') { continue }
                 # Strip trailing directory separator for folder references

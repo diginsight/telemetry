@@ -12,10 +12,11 @@
     2. YAML frontmatter validation (required fields per artifact type)
     3. Tool alignment (plan-mode agents have no write tools)
     4. Boundary count (3/1/2 minimums for agent boundary sections)
+    5. Repository-agnosticism (generic PE layers contain no repository-specific bindings)
+    6. Status markers (plans and executed-work sections contain no checkboxes)
 
     Note: Token budget and staleness checks remain in pe-staleness-check.ps1
-    (SessionStart hook) to avoid duplication. This script focuses on structural
-    integrity checks not covered by the staleness hook.
+    for on-demand use. This script focuses on structural integrity checks.
 
 .PARAMETER WorkspaceRoot
     Root of the workspace. Defaults to 3 levels up from script location.
@@ -24,7 +25,7 @@
     Output JSON (for hook integration) instead of human-readable text.
 
 .PARAMETER AsHookResponse
-    Output hook I/O protocol JSON (reads stdin, writes systemMessage).
+    Output hook I/O protocol JSON (reads stdin, writes additionalContext).
     Mutually exclusive with -AsJson.
 
 .EXAMPLE
@@ -55,24 +56,33 @@ $scriptDir = $PSScriptRoot
 
 # --- Run all checks ---
 $results = @{
-    references    = @()
-    yaml          = @()
-    toolAlignment = @()
-    boundaries    = @()
+    references      = @()
+    yaml            = @()
+    toolAlignment   = @()
+    boundaries      = @()
+    repoAgnosticism = @()
+    statusMarkers   = @()
 }
 
 $checkScripts = @{
-    references    = "pe-check-references.ps1"
-    yaml          = "pe-check-yaml.ps1"
-    toolAlignment = "pe-check-tool-alignment.ps1"
-    boundaries    = "pe-check-boundaries.ps1"
+    references      = "pe-check-references.ps1"
+    yaml            = "pe-check-yaml.ps1"
+    toolAlignment   = "pe-check-tool-alignment.ps1"
+    boundaries      = "pe-check-boundaries.ps1"
+    repoAgnosticism = "pe-check-repo-agnostic.ps1"
+    statusMarkers   = "pe-check-status-markers.ps1"
 }
 
 foreach ($check in $checkScripts.GetEnumerator()) {
     $scriptPath = Join-Path $scriptDir $check.Value
     if (Test-Path $scriptPath) {
         try {
-            $output = & $scriptPath -WorkspaceRoot $WorkspaceRoot
+            $output = if ($check.Key -eq 'statusMarkers') {
+                & $scriptPath -Path $WorkspaceRoot
+            }
+            else {
+                & $scriptPath -WorkspaceRoot $WorkspaceRoot
+            }
             if ($output) {
                 $results[$check.Key] = @($output)
             }
@@ -125,6 +135,8 @@ if ($AsJson) {
                 yaml          = $results.yaml.Count
                 toolAlignment = $results.toolAlignment.Count
                 boundaries    = $results.boundaries.Count
+                repoAgnosticism = $results.repoAgnosticism.Count
+                statusMarkers = $results.statusMarkers.Count
             }
         }
         violations = @{
@@ -140,6 +152,12 @@ if ($AsJson) {
             boundaries    = @($results.boundaries | ForEach-Object {
                     @{ file = $_.file; section = $_.section; issue = $_.issue; severity = $_.severity }
                 })
+            repoAgnosticism = @($results.repoAgnosticism | ForEach-Object {
+                    @{ sourceFile = $_.sourceFile; lineNumber = $_.lineNumber; token = $_.token; category = $_.category }
+                })
+            statusMarkers   = @($results.statusMarkers | ForEach-Object {
+                    @{ file = $_.file; line = $_.line; issue = $_.issue }
+                })
         }
     }
     $jsonResult | ConvertTo-Json -Depth 5 -Compress
@@ -147,10 +165,7 @@ if ($AsJson) {
 }
 
 if ($AsHookResponse) {
-    $response = @{
-        continue   = $true
-        stopReason = ""
-    }
+    $response = @{}
 
     if ($totalIssues -gt 0) {
         $messageParts = @()
@@ -181,8 +196,18 @@ if ($AsHookResponse) {
             $messageParts += "PE BOUNDARY VALIDATION: $($results.boundaries.Count) boundary violation(s):`n$fileList"
         }
 
+        if ($results.repoAgnosticism.Count -gt 0) {
+            $fileList = ($results.repoAgnosticism | ForEach-Object { "  - $($_.sourceFile):$($_.lineNumber) [$($_.category)] $($_.token)" }) -join "`n"
+            $messageParts += "PE REPOSITORY-AGNOSTICISM: $($results.repoAgnosticism.Count) repository-specific binding(s):`n$fileList"
+        }
+
+        if ($results.statusMarkers.Count -gt 0) {
+            $fileList = ($results.statusMarkers | ForEach-Object { "  - $($_.file):$($_.line) - $($_.issue)" }) -join "`n"
+            $messageParts += "PE STATUS MARKERS: $($results.statusMarkers.Count) forbidden checkbox(es):`n$fileList"
+        }
+
         if ($messageParts.Count -gt 0) {
-            $response.systemMessage = $messageParts -join "`n`n"
+            $response.additionalContext = $messageParts -join "`n`n"
         }
     }
 
@@ -276,6 +301,35 @@ else {
         Write-Host "     $($v.file)" -ForegroundColor White -NoNewline
         Write-Host " " -NoNewline
         Write-Host "$($v.issue)" -ForegroundColor Red
+    }
+}
+Write-Host ""
+
+# Repository agnosticism
+Write-Host "─── 🌐 Repository Agnosticism ───" -ForegroundColor Yellow
+if ($results.repoAgnosticism.Count -eq 0) {
+    Write-Host "  ✅ Generic PE layers contain no repository-specific bindings" -ForegroundColor Green
+}
+else {
+    Write-Host "  ❌ $($results.repoAgnosticism.Count) repository-specific binding(s):" -ForegroundColor Red
+    foreach ($v in $results.repoAgnosticism) {
+        Write-Host "     $($v.sourceFile):$($v.lineNumber)" -ForegroundColor White -NoNewline
+        Write-Host " [$($v.category)] " -ForegroundColor DarkGray -NoNewline
+        Write-Host "$($v.token)" -ForegroundColor Red
+    }
+}
+Write-Host ""
+
+# Status markers
+Write-Host "─── 🚦 Status Markers ───" -ForegroundColor Yellow
+if ($results.statusMarkers.Count -eq 0) {
+    Write-Host "  ✅ Plans and executed-work sections use suffix status markers" -ForegroundColor Green
+}
+else {
+    Write-Host "  ❌ $($results.statusMarkers.Count) forbidden checkbox(es):" -ForegroundColor Red
+    foreach ($v in $results.statusMarkers) {
+        Write-Host "     $($v.file):$($v.line)" -ForegroundColor White -NoNewline
+        Write-Host " $($v.issue)" -ForegroundColor Red
     }
 }
 Write-Host ""

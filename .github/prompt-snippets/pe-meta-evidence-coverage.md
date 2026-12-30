@@ -1,16 +1,16 @@
 # pe-meta evidence-bound coverage and shallow-sweep guard
 
-> Shared coverage-depth contract for pe-meta review work. Included by the orchestrator (`pe-meta-review`) and the per-dimension validator (`pe-meta-validator`) so depth-of-evidence is enforced identically wherever dimensions are assessed. Breadth markers (`phase4-coverage`, `dims-exercised`) verify *invocation*; this contract verifies *evidence*; the independent-audit contract (below) verifies the verification was done by a **second actor**, not self-attested.
+> Shared coverage-depth contract for pe-meta review work. Included by the orchestrator (`pe-meta-review`) and the per-dimension validator (`09.90-artifact-engineering-meta validator`) so depth-of-evidence is enforced identically wherever dimensions are assessed. Breadth markers (`phase4-coverage`, `dims-exercised`) verify *invocation*; this contract verifies *evidence*; the independent-audit contract (below) verifies the verification was done by a **second actor**, not self-attested.
 
 ## Technique module contract
 
-This snippet is the **first named technique module** of the self-updating engine — the concrete realization of the engine's **Assess** phase. Consumers (the `pe-meta-review` orchestrator, the `pe-meta-validator`, and the per-type meta prompts) include it so a review reaches the **same evidence depth regardless of which command invokes it** — depth is a property of the work, not the entry path.
+This snippet is the **first named technique module** of the self-updating engine — the concrete realization of the engine's **Assess** phase. Consumers (the `pe-meta-review` orchestrator, the `09.90-artifact-engineering-meta validator`, and the per-type meta prompts) include it so a review reaches the **same evidence depth regardless of which command invokes it** — depth is a property of the work, not the entry path.
 
 | Field | Value |
 |---|---|
 | **Module id** | `assess/evidence-coverage` |
 | **Engine phase** | Assess |
-| **Inputs** | in-scope artifact set; applicable-dimension set (from [05.07-pe-meta-dimension-catalog.md](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md)); per-type sub-checks (from [05.08-pe-meta-type-checklists.md](../../.copilot/context/00.00-prompt-engineering/05.08-pe-meta-type-checklists.md)); `--mode plan\|apply` |
+| **Inputs** | in-scope artifact set; applicable-dimension set (from [40.30-pe-meta-dimension-catalog.md](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md)); per-type sub-checks (from [40.20-pe-meta-type-checklists.md](../../.copilot/context/09.00-artifact-engineering/40.20-pe-meta-type-checklists.md)); `--mode plan\|apply` |
 | **Outputs** | the `dim_evidence[]` outcome log; first-line markers `pu-evidence=<e>/<a>`, `subcheck-coverage=<ev>/<decl>` per dimension, the graded verdict, and `shallow-sweep=<clean\|suspected>`; the hard-fail conditions defined below |
 | **Cost tier** | deterministic Layer A (zero-LLM, every PU, `Evaluation: hook:.github/hooks/scripts/pe-check-evidence-anchors.ps1`) + sampled Layer B (reasoning) |
 
@@ -18,7 +18,7 @@ This snippet is the **first named technique module** of the self-updating engine
 
 1. `#file:`-include this snippet (`#file:.github/prompt-snippets/pe-meta-evidence-coverage.md`).
 2. Emit `pu-evidence`, `subcheck-coverage`, and `shallow-sweep` on its first-line `Resolved invocation:` log.
-3. Hand the outcome log to the **independent second actor** (`@pe-meta-validator` in Coverage Audit mode) before declaring a clean health score — the verdict is reconciled, never self-attested.
+3. Hand the outcome log to the **independent second actor** (`@09.90-artifact-engineering-meta validator` in Coverage Audit mode) before declaring a clean health score — the verdict is reconciled, never self-attested.
 
 > *"Technique module" is an implementation-layer label realized by this snippet. Naming the technique-module layer at the vision level and adding the entry-point depth-parity principle to the engine vision are a sequenced human-only engine-vision amendment (the PL-3/PL-4 park-lot items of the per-type depth-parity pilot plan), not part of this contract.*
 
@@ -39,13 +39,13 @@ Every `evidence_ref` MUST carry a deterministically checkable anchor: a **`path:
 
 ### `pu-evidence` marker
 
-Emit `pu-evidence=<evidenced>/<applicable>` where `<applicable>` = the count of dimensions applicable to the artifact type **per the [05.07](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md) applicability matrix** (the full type-applicable set — one PU per `(artifact × 05.07-applicable-dimension)`), and `<evidenced>` = count carrying a non-empty `evidence_ref`. `05.08` supplies the **sub-checks** for those applicable dimensions that declare rows; a dimension applicable per `05.07` with no `05.08` rows still requires one anchored `evidence_ref`. `<evidenced> < <applicable>` is a **hard failure on BOTH `--mode plan` and `--mode apply`** — depth-of-evidence is mode-independent: a plan that asserts clean passes without proof misleads exactly as much as an apply that does.
+Emit `pu-evidence=<evidenced>/<applicable>` where `<applicable>` = the count of dimensions applicable to the artifact type **per the [05.07](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md) applicability matrix** (the full type-applicable set — one PU per `(artifact × 05.07-applicable-dimension)`), and `<evidenced>` = count carrying a non-empty `evidence_ref`. `05.08` supplies the **sub-checks** for those applicable dimensions that declare rows; a dimension applicable per `05.07` with no `05.08` rows still requires one anchored `evidence_ref`. `<evidenced> < <applicable>` is a **hard failure on BOTH `--mode plan` and `--mode apply`** — depth-of-evidence is mode-independent: a plan that asserts clean passes without proof misleads exactly as much as an apply that does.
 
 **Collapsed-denominator hard-fail.** `<applicable>` MUST equal the `05.07` applicability-matrix count for the artifact type. A run whose reported `<applicable>` is **less than** that count has silently narrowed its applicable set — typically by sourcing the set from the `05.08` structural checklist (≈8 rows) instead of the `05.07` matrix (≈28 for prompts/agents). This is a **hard failure on BOTH `--mode plan` and `--mode apply`** regardless of how many PUs are evidenced: the false-clean signature is `pu-evidence=8/8` where the type's matrix count is ≈28. `05.08` is the sub-check source, **never** the applicable-set source.
 
 ## Sub-check completeness and the graded dimension verdict
 
-`pu-evidence` proves every *dimension* was touched with one real quote — but a dimension is a **checklist**, not a scalar. A dimension can be evidenced on its easiest sub-check while the harder ones never run (the 2026-06-11 `D5` false-clean: the `8/3/6` count was cited, the H14 boundary↔YAML alignment row never executed). The recorded PU stays `(artifact × applicable-dimension)` — sub-checks are **not** a third persisted axis — but each dimension's `evidence_ref` set MUST discharge **every sub-check declared for its artifact type** in [05.08-pe-meta-type-checklists.md](../../.copilot/context/00.00-prompt-engineering/05.08-pe-meta-type-checklists.md). This is the `dimension-rule-self-containment` principle (vision v15.5): a rule that names a dimension is reachable from that dimension's row set, never only from a different file.
+`pu-evidence` proves every *dimension* was touched with one real quote — but a dimension is a **checklist**, not a scalar. A dimension can be evidenced on its easiest sub-check while the harder ones never run (the 2026-06-11 `D5` false-clean: the `8/3/6` count was cited, the H14 boundary↔YAML alignment row never executed). The recorded PU stays `(artifact × applicable-dimension)` — sub-checks are **not** a third persisted axis — but each dimension's `evidence_ref` set MUST discharge **every sub-check declared for its artifact type** in [40.20-pe-meta-type-checklists.md](../../.copilot/context/09.00-artifact-engineering/40.20-pe-meta-type-checklists.md). This is the `dimension-rule-self-containment` principle (vision v15.5): a rule that names a dimension is reachable from that dimension's row set, never only from a different file.
 
 ### `subcheck-coverage` marker (per dimension)
 
@@ -75,7 +75,7 @@ There is **one** enum for the recorded `(artifact × dimension)` state, not two.
 | `partial` | `partial` |
 | `never` | `never` (un-exercised sentinel — orthogonal to the verdict, *not* a quality grade) |
 
-`never` is the only state that is not a quality verdict: it means "no verdict yet," so an inherited `verified`/`pass-weak` is demoted to `never` on a same-command re-run (per the [plan-file contract](pe-meta-plan-file-contract.md) § 5) and must be re-exercised before it can re-earn a verdict.
+`never` is the only state that is not a quality verdict: it means "no verdict yet," so an inherited `verified`/`pass-weak` is demoted to `never` on a same-command re-run and must be re-exercised before it can re-earn a verdict. **Why:** re-running the same `--scope`+`--dim` is itself a doubt signal, so it lowers confidence in the baseline and never raises it; and a baseline never substitutes for a new audit's dimension proof (📖 [plan-file contract](pe-meta-plan-file-contract.md) § 5).
 
 ## Two-layer evidence verification (deterministic always, reasoning on sample + on doubt)
 
@@ -102,7 +102,7 @@ Layer A proves the quote *exists* at the cited line; only reasoning can judge wh
 
 ## Independent audit — two actors, not self-attestation
 
-The coverage markers above are only trustworthy if a **different actor** computes them from the outcome log than the one that wrote the log. The orchestrator (`pe-meta-review`) writes the Phase 4 `dim_evidence[]` outcome log; before the run closes it hands that log to `@pe-meta-validator` (read-only, already a sibling) running its **Coverage Audit** mode. The validator:
+The coverage markers above are only trustworthy if a **different actor** computes them from the outcome log than the one that wrote the log. The orchestrator (`pe-meta-review`) writes the Phase 4 `dim_evidence[]` outcome log; before the run closes it hands that log to `@09.90-artifact-engineering-meta validator` (read-only, already a sibling) running its **Coverage Audit** mode. The validator:
 
 1. Independently recomputes `pu-evidence=<evidenced>/<applicable>` from the outcome log (Layer A on every PU).
 2. Runs Layer B sampling + on-doubt re-reads.
@@ -140,4 +140,4 @@ On a `--dim full` or derived `breadth=full` run, raise `shallow-sweep-suspected`
 
 A metadata-contract finding (key name, required field, format) MUST cite the **canonical value and its authority** before recommending a change. Artifact-type convention is the authority: agents use `agent_metadata:`, articles use `article_metadata:` (per the documentation base instruction). Resolve the canonical value against the **in-scope majority**, never a same-folder eyeball. A "sync to siblings" recommendation that cannot name which value is canonical and why is rejected.
 
-> **Why this contract exists.** The [2026-06-07 shallow-sweep run](../../src/docs/90.00-issues/202606/20260607.01-pe-meta-update/01-update-run-analysis/overview.md) reported `dims-exercised=full` with health 100 while three residuals sat unexamined in exactly these silent groups — and a prior metadata "fix" recommended syncing to siblings without establishing the canonical key (and was wrong). This contract makes both failure modes detectable.
+> **Why this contract exists.** A recorded shallow-sweep run reported `dims-exercised=full` with health 100 while three residuals sat unexamined in exactly these silent groups — and a prior metadata "fix" recommended syncing to siblings without establishing the canonical key (and was wrong). This contract makes both failure modes detectable.

@@ -1,20 +1,22 @@
 ---
 description: Instructions for creating and maintaining context files
 applyTo: '.copilot/context/**/*.md'
+version: "2.2.0"
+last_updated: "2026-11-19"
 domain: "prompt-engineering"
 goal: "Govern creation and maintenance of context files that serve as the single source of truth for principles and conventions"
 rationales:
   - "Context files are auto-indexed by semantic search, so structure must be consistent"
   - "Prevents knowledge duplication between context files and other PE artifacts"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
 # Context File Creation & Maintenance Instructions
 
 ## Purpose
 
-Context files are **shared reference documents** that provide the single source of truth for principles, patterns, and conventions. Automatically indexed by semantic search — no explicit `#file:` references needed.
+Context files are the single source of truth for principles, patterns, and conventions; semantic search indexes them automatically.
 
 ## Severity Index
 
@@ -29,13 +31,13 @@ Context files are **shared reference documents** that provide the single source 
 - **[H8]** Imperative language: MUST/NEVER/SHOULD
 - **[H9]** Required sections: Purpose, Referenced by, core content, References
 - **[H12]** Cross-reference integrity: all `📖` links resolve
-- **[H13]** Full-filename references: `📖` refs MUST use the full filename (e.g., `📖 \`02.04-agent-shared-patterns.md\``), NEVER bare numeric prefixes (e.g., `📖 \`02.04\``). Prefixes are fragile — files can be renamed or renumbered.
+- **[H13]** Full-filename references: `📖` refs MUST use the full filename (e.g., `📖 \`10.50-agent-shared-patterns.md\``), NEVER fragile bare numeric prefixes (e.g., `📖 \`02.04\``).
 
 **MEDIUM** — fix when convenient:
-- **[M6]** Naming: `[concept-name].md` lowercase hyphenated
-- **[M8]** Version history: updated after every meaningful change
+- **[M6]** Naming: `BB.PP-<kebab-topic>.md`
+- **[M8]** Metadata companion current: every meaningful change bumps `version` and adds an entry to the file's metadata companion; the file itself carries no history (📖 `metadata-files.instructions.md`)
 
-**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 ## Required YAML Frontmatter
 
@@ -57,7 +59,7 @@ domain: "prompt-engineering"
 
 ## Bottom Metadata (REQUIRED)
 
-Every context file MUST carry change-prone tracking metadata in a bottom `context_metadata` HTML comment — NOT in top frontmatter. This follows the dual metadata pattern (📖 `00.03-metadata-contracts.md` § Field placement):
+Every context file MUST carry change-prone tracking metadata in a bottom `context_metadata` HTML comment — NOT in top frontmatter. This follows the dual metadata pattern (📖 `10.20-metadata-contracts.md` § Field placement):
 
 ```html
 <!--
@@ -65,7 +67,7 @@ context_metadata:
   version: "1.0.0"
   last_updated: "YYYY-MM-DD"
   created: "YYYY-MM-DD"        # OPTIONAL
-  changelog: "<context-stem>.changelog.md"   # OPTIONAL — only when a sibling changelog file exists
+  document_id: "<uuid-v4>"     # REQUIRED when a metadata companion exists
 -->
 ```
 
@@ -81,22 +83,25 @@ Top frontmatter MUST NOT carry `version` or `last_updated` — a single bottom-b
 ### Core Principles
 - Each concept MUST be documented in exactly one file — use cross-references, never duplicate
 - Prompts and agents MUST reference via `📖` links, not embed content
-- Context files MUST be organized by domain in subdirectories under `.copilot/context/`
+- Follow [STRUCTURE-README.md](../../.copilot/context/STRUCTURE-README.md) for categories, roots, names, role bands, capacity, ownership, and indexes; keep category lists generated. [Context-engineering principles](../../.copilot/context/09.00-artifact-engineering/10.10-context-engineering-principles.md) own order within a file
 
 ### Required Document Structure
-- H1 title → **Purpose** statement → **Referenced by** list → core content → **References** → **Version History**
-- Domain folders use `{NN.NN}-{domain-name}/` prefix, MUST contain ≥2 files
+- H1 title → **Purpose** statement → **Referenced by** list → core content → **References**
+- NEVER add a `## Version History` section or history table; history lives in the metadata companion under `.metadata/` (📖 `metadata-files.instructions.md`)
 - Each file MUST include `domain:` in YAML; add `authoritative_sources:` for traceability
 
 ### Content Rules
 - Use MUST/NEVER (hard), SHOULD/PREFER (best practice), MAY/CAN (optional)
 - Code examples must be complete, from THIS repository, and annotated
-- Cross-references: `**📖 Related:** [file.md](file.md)` for context-to-context; folder refs from agents/prompts
+- Cross-references: `**📖 Related:** [file.md]&#40;file.md&#41;` for context-to-context; folder refs from agents/prompts
 
 ### Maintenance
 - **Create** when same content appears in 3+ prompts/agents
 - **Update** when best practices evolve, external docs change, or anti-patterns emerge
 - **When too large**: Split by topic, extract examples to templates
+- Preserve capability-map routes; verify host support for audience/model/loading fields.
+- Prefer owner-authorized and repository-maintained sources over incidental search results; record authoritative sources in `authoritative_sources:` and leave conflicts or unsupported claims explicit.
+- For additions, renames, moves, splits, and retirements, follow the [context maintenance guide](../../.copilot/context/09.00-artifact-engineering/30.10-context-maintenance-guide.md). Update category and dependency mappings when they change; update the structure index when its navigation owner or entry point changes or an indexed path must follow a rename or move, not for content-only edits.
 
 ## Quality Checklist
 
@@ -105,17 +110,18 @@ Top frontmatter MUST NOT carry `version` or `last_updated` — a single bottom-b
 - [ ] No duplicated content from other context files (H3)
 - [ ] Token budget ≤2,500 (C3)
 - [ ] No `version`/`last_updated` in top frontmatter; both present in bottom `context_metadata` block
+- [ ] No inline history; the change has an entry in the metadata companion (M8)
 - [ ] Cross-references resolve (H12)
 - [ ] References section includes external sources
 
 ## References
 
 - [VS Code Copilot Docs](https://code.visualstudio.com/docs/copilot/copilot-customization)
-- **📖** File type decisions: see `file-type-guide` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖** Token budgets: see `token-optimization` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+- **📖** [Context maintenance guide](../../.copilot/context/09.00-artifact-engineering/30.10-context-maintenance-guide.md)
+- **📖** [File type decision guide](../../.copilot/context/09.00-artifact-engineering/10.30-file-type-decision-guide.md)
+- **📖** Token budgets: see `token-optimization` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 <!--
 instruction_metadata:
-  version: "1.7.0"
-  last_updated: "2026-06-12"
+  document_id: "ce0ad333-31c8-4770-bb29-9b6f368a7a4d"
 -->

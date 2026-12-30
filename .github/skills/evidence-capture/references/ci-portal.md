@@ -1,11 +1,11 @@
 # Procedure — CI portal
 
-**Owning investigator**: `ad-devops-investigator`
-**Bound by**: `.copilot/context/10.00-application-development/03-evidence-access-policy.md`
+**Owning investigator**: `10.20-app-documentation internal-devops-investigator`
+**Bound by**: `.copilot/context/10.20-app-documentation/10.70-evidence-access-policy.md`
 
 ## Precondition
 
-The capability matrix in `src/docs/_evidence/_discovery.md` records a **CI portal** surface as present. If it does not, record the absence and STOP.
+The capability matrix in `the documentation root/_evidence/_discovery.md` records a **CI portal** surface as present. If it does not, record the absence and STOP.
 
 ## Prefer the definition over the portal
 
@@ -14,6 +14,8 @@ Read the pipeline definitions in the repository **first** — they establish tri
 The portal establishes something the definition cannot: what actually ran, how often, how long it took and whether it succeeded. Run history is evidence of **behaviour**, never of definition — attribute it as observation.
 
 ## Capture
+
+Before each screenshot, apply the shared [framing, data-validity, freshness, and publication rules](../SKILL.md#asset-and-figure-standards); publish only safe captures classified public.
 
 1. Open an **independent, undocked, visible** browser window.
 2. Capture the **pipeline inventory** — every workflow or pipeline defined for this repository, with its enabled state.

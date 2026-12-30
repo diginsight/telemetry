@@ -1,0 +1,40 @@
+repository:
+  name: diginsight/telemetry
+  product: Diginsight Telemetry
+  root: .
+  roots:
+    github: .github
+    agents: .github/agents
+    context: .copilot/context
+    instructions: .github/instructions
+    prompt_snippets: .github/prompt-snippets
+    prompts: .github/prompts
+    skills: .github/skills
+    templates: .github/templates
+    metadata: .metadata
+    changelogs: .copilot/changelogs
+  guidance_paths:
+    system_parameters: .copilot/context/04.00-planning/10.50-system-parameters.md
+    metadata_layout: .copilot/context/00.00-core/10.30-document-metadata-layout.md
+    context_structure_index: .copilot/context/STRUCTURE-README.md
+    work_item_plan_template: .github/templates/04.00-planning/10.20-work-item-plan.template.md
+    article_template_root: .github/templates/01.00-writing
+    band_contracts:
+    - .copilot/context/10.20-app-documentation
+    - .copilot/context/10.10-app-validation
+    - .copilot/context/11.00-app-migration
+alignment:
+  local_paths:
+  - .github/workflows/*
+  - .github/copilot/*
+  - .github/00.00-repository-structure.md
+  - .copilot/legacy/*
+  - .copilot/temp/*
+  - .copilot/tmp/*
+  - .copilot/scripts/*
+  - .github/agents/xmldoc-completion.agent.md
+  - .github/prompts/doc-generate-changelog.prompt.md
+  - .github/templates/YYYYMMDD ChangeLog Template.md
+agnosticism:
+  own_tokens: ["diginsight/telemetry", "Diginsight Telemetry"]
+  documentation_hosts: ["learn-testmc-app-itn-01.azurewebsites.net"]

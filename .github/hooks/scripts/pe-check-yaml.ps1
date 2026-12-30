@@ -4,33 +4,56 @@
 
 .DESCRIPTION
     Validates YAML frontmatter in PE artifacts against required field rules:
-    - Context files: title, description, version, last_updated
-    - Instruction files: description, applyTo
-    - Agent files: description, agent (mode)
-    - Prompt files: description, agent (mode)
+    - Context files: title and description in top YAML; version and last_updated
+      in bottom context_metadata
+    - Instruction files: description, applyTo, version, and last_updated in top YAML
+    - Agent files: description, agent (mode), and non-empty tools
+    - Prompt files: description, agent (mode), and non-empty tools
     - Skill files: description
 
     Also validates field formats:
     - version: semver pattern (N.N.N)
     - last_updated: ISO date (YYYY-MM-DD)
     - agent: must be 'plan' or 'agent'
-    - tools: must be an array with 3-7 items (agents only)
+    - tools: must be a non-empty array (agents and prompts)
 
 .PARAMETER WorkspaceRoot
-    Root of the workspace. Defaults to 3 levels up from script location.
+    Root of the workspace. Defaults to the root declared in authoring-config.yml.
 
 .OUTPUTS
     Array of PSCustomObject with: file, field, issue, severity
+
+.NOTES
+    Version: 1.1.3
+    Last updated: 2026-10-10
+    Change: Read context tracking fields from bottom context_metadata, validate
+            instruction tracking in top YAML, and reject missing or empty tools
+            for agents and prompts while preserving existing checks.
 #>
 param(
     [string]$WorkspaceRoot
 )
 
-if (-not $WorkspaceRoot) {
-    $WorkspaceRoot = Resolve-Path (Join-Path $PSScriptRoot (Join-Path ".." (Join-Path ".." "..")))
-}
+. (Join-Path $PSScriptRoot 'pe-repository-metadata.ps1')
+$repository = Get-RepositoryMetadata -WorkspaceRoot $WorkspaceRoot
+$WorkspaceRoot = $repository.Root
 
 $violations = @()
+
+function Get-RepositoryRelativePath {
+    param([string]$FilePath, [string]$Root)
+
+    $rootPath = [System.IO.Path]::GetFullPath($Root).TrimEnd(
+        [System.IO.Path]::DirectorySeparatorChar,
+        [System.IO.Path]::AltDirectorySeparatorChar
+    )
+    $fullPath = [System.IO.Path]::GetFullPath($FilePath)
+    $prefix = $rootPath + [System.IO.Path]::DirectorySeparatorChar
+    if (-not $fullPath.StartsWith($prefix, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "File is outside the configured repository root: $FilePath"
+    }
+    return $fullPath.Substring($prefix.Length) -replace '\\', '/'
+}
 
 function Get-YamlFrontmatter {
     param([string]$FilePath)
@@ -45,7 +68,10 @@ function Get-YamlFrontmatter {
 
     foreach ($line in $content) {
         if ($line -match '^\s*---\s*$') {
-            if ($inFrontmatter) { break }
+            if ($inFrontmatter) {
+                if ($inTools) { $result["tools"] = $toolsList }
+                break
+            }
             $inFrontmatter = $true
             continue
         }
@@ -78,7 +104,7 @@ function Get-YamlFrontmatter {
 
             if ($key -eq "tools") {
                 # Inline array format: ['tool1', 'tool2']
-                if ($value -match "^\[(.+)\]$") {
+                if ($value -match "^\[(.*)\]$") {
                     $inner = $Matches[1]
                     $toolsList = @()
                     foreach ($t in ($inner -split ',')) {
@@ -104,8 +130,32 @@ function Get-YamlFrontmatter {
         }
     }
 
-    if ($inTools -and $toolsList.Count -gt 0) {
+    if ($inTools) {
         $result["tools"] = $toolsList
+    }
+
+    return $result
+}
+
+function Get-BottomTrackingMetadata {
+    param(
+        [string]$FilePath,
+        [string]$BlockName
+    )
+
+    $content = Get-Content -Path $FilePath -Raw -Encoding UTF8 -ErrorAction SilentlyContinue
+    if (-not $content) { return $null }
+
+    $result = @{}
+    $escapedBlockName = [regex]::Escape($BlockName)
+    $pattern = "(?ms)<!--\s*(?:---\s*)?${escapedBlockName}:\s*(?<body>(?:(?!-->).)*?)(?:\r?\n\s*---)?\s*-->\s*\z"
+    $match = [regex]::Match($content, $pattern)
+    if (-not $match.Success) { return $result }
+
+    foreach ($line in ($match.Groups["body"].Value -split '\r?\n')) {
+        if ($line -match '^\s*(version|last_updated):\s*(.+?)\s*$') {
+            $result[$Matches[1]] = $Matches[2].Trim().Trim("'").Trim('"')
+        }
     }
 
     return $result
@@ -117,7 +167,8 @@ function Test-ArtifactYaml {
         [string]$RelativePath,
         [string]$ArtifactType,
         [string[]]$RequiredFields,
-        [hashtable]$FieldValidators
+        [hashtable]$FieldValidators,
+        [switch]$RequireNonEmptyTools
     )
 
     $yaml = Get-YamlFrontmatter -FilePath $FilePath
@@ -143,6 +194,25 @@ function Test-ArtifactYaml {
         }
     }
 
+    if ($RequireNonEmptyTools) {
+        if (-not $yaml.ContainsKey("tools")) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                field    = "tools"
+                issue    = "Required field missing"
+                severity = "ERROR"
+            }
+        }
+        elseif ($yaml["tools"] -isnot [array] -or $yaml["tools"].Count -eq 0) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                field    = "tools"
+                issue    = "Required tools declaration is empty or is not an array"
+                severity = "ERROR"
+            }
+        }
+    }
+
     # Run field validators
     foreach ($field in $FieldValidators.Keys) {
         if ($yaml.ContainsKey($field) -and $yaml[$field]) {
@@ -155,6 +225,38 @@ function Test-ArtifactYaml {
                     issue    = $result
                     severity = "ERROR"
                 }
+            }
+        }
+    }
+}
+
+function Test-TrackingMetadata {
+    param(
+        [string]$FilePath,
+        [string]$RelativePath,
+        [string]$BlockName
+    )
+
+    $metadata = Get-BottomTrackingMetadata -FilePath $FilePath -BlockName $BlockName
+    foreach ($field in @("version", "last_updated")) {
+        if (-not $metadata -or -not $metadata.ContainsKey($field) -or -not $metadata[$field]) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                field    = "$BlockName.$field"
+                issue    = "Required tracking field missing from bottom $BlockName"
+                severity = "ERROR"
+            }
+            continue
+        }
+
+        $validator = if ($field -eq "version") { $versionValidator } else { $dateValidator }
+        $result = & $validator $metadata[$field]
+        if ($result) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                field    = "$BlockName.$field"
+                issue    = $result
+                severity = "ERROR"
             }
         }
     }
@@ -189,13 +291,29 @@ $modeValidator = {
 }
 
 # --- Scan context files ---
-$contextDir = Join-Path $WorkspaceRoot ".copilot/context"
+$contextDir = Join-Path $WorkspaceRoot $repository.Roots.context
+$structureIndex = Join-Path $WorkspaceRoot $repository.GuidancePaths.context_structure_index
 if (Test-Path $contextDir) {
-    Get-ChildItem -Path $contextDir -Filter "*.md" -Recurse | Where-Object { $_.Name -ne "00.00-context-structure-index.md" } | ForEach-Object {
-        $rel = ".copilot/context/" + ($_.FullName.Substring((Join-Path $WorkspaceRoot ".copilot/context").Length + 1) -replace '\\', '/')
+    Get-ChildItem -Path $contextDir -Filter "*.md" -Recurse | Where-Object {
+        -not $_.FullName.Equals($structureIndex, [System.StringComparison]::OrdinalIgnoreCase)
+    } | ForEach-Object {
+        $rel = Get-RepositoryRelativePath -FilePath $_.FullName -Root $WorkspaceRoot
         Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
             -ArtifactType "context" `
-            -RequiredFields @("title", "description", "version", "last_updated") `
+            -RequiredFields @("title", "description") `
+            -FieldValidators @{}
+        Test-TrackingMetadata -FilePath $_.FullName -RelativePath $rel -BlockName "context_metadata"
+    }
+}
+
+# --- Scan instruction files ---
+$instrDir = Join-Path $WorkspaceRoot $repository.Roots.instructions
+if (Test-Path $instrDir) {
+    Get-ChildItem -Path $instrDir -Filter "*.instructions.md" | ForEach-Object {
+        $rel = Get-RepositoryRelativePath -FilePath $_.FullName -Root $WorkspaceRoot
+        Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
+            -ArtifactType "instruction" `
+            -RequiredFields @("description", "applyTo", "version", "last_updated") `
             -FieldValidators @{
                 "version"      = $versionValidator
                 "last_updated" = $dateValidator
@@ -203,51 +321,41 @@ if (Test-Path $contextDir) {
     }
 }
 
-# --- Scan instruction files ---
-$instrDir = Join-Path $WorkspaceRoot ".github/instructions"
-if (Test-Path $instrDir) {
-    Get-ChildItem -Path $instrDir -Filter "*.instructions.md" | ForEach-Object {
-        $rel = ".github/instructions/$($_.Name)"
-        Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
-            -ArtifactType "instruction" `
-            -RequiredFields @("description", "applyTo") `
-            -FieldValidators @{}
-    }
-}
-
 # --- Scan agent files ---
-$agentDir = Join-Path $WorkspaceRoot ".github/agents"
+$agentDir = Join-Path $WorkspaceRoot $repository.Roots.agents
 if (Test-Path $agentDir) {
     Get-ChildItem -Path $agentDir -Filter "*.agent.md" -Recurse | ForEach-Object {
-        $rel = ".github/agents/" + ($_.FullName.Substring((Join-Path $WorkspaceRoot ".github/agents").Length + 1) -replace '\\', '/')
+        $rel = Get-RepositoryRelativePath -FilePath $_.FullName -Root $WorkspaceRoot
         Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
             -ArtifactType "agent" `
             -RequiredFields @("description", "agent") `
             -FieldValidators @{
                 "agent" = $modeValidator
-            }
+            } `
+            -RequireNonEmptyTools
     }
 }
 
 # --- Scan prompt files ---
-$promptDir = Join-Path $WorkspaceRoot ".github/prompts"
+$promptDir = Join-Path $WorkspaceRoot $repository.Roots.prompts
 if (Test-Path $promptDir) {
     Get-ChildItem -Path $promptDir -Filter "*.prompt.md" -Recurse | Where-Object { $_.FullName -notmatch '[/\\]old[/\\]' } | ForEach-Object {
-        $rel = ".github/prompts/" + ($_.FullName.Substring((Join-Path $WorkspaceRoot ".github/prompts").Length + 1) -replace '\\', '/')
+        $rel = Get-RepositoryRelativePath -FilePath $_.FullName -Root $WorkspaceRoot
         Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
             -ArtifactType "prompt" `
             -RequiredFields @("description", "agent") `
             -FieldValidators @{
                 "agent" = $modeValidator
-            }
+            } `
+            -RequireNonEmptyTools
     }
 }
 
 # --- Scan skill files ---
-$skillDir = Join-Path $WorkspaceRoot ".github/skills"
+$skillDir = Join-Path $WorkspaceRoot $repository.Roots.skills
 if (Test-Path $skillDir) {
     Get-ChildItem -Path $skillDir -Filter "SKILL.md" -Recurse | ForEach-Object {
-        $rel = ".github/skills/" + ($_.FullName.Substring((Join-Path $WorkspaceRoot ".github/skills").Length + 1) -replace '\\', '/')
+        $rel = Get-RepositoryRelativePath -FilePath $_.FullName -Root $WorkspaceRoot
         Test-ArtifactYaml -FilePath $_.FullName -RelativePath $rel `
             -ArtifactType "skill" `
             -RequiredFields @("description") `

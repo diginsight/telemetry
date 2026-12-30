@@ -1,8 +1,8 @@
 ---
 description: Rules for creating and maintaining instruction files that provide path-specific AI guidance via applyTo patterns
 applyTo: '.github/instructions/*.instructions.md'
-version: "1.9.0"
-last_updated: "2026-06-06"
+version: "1.9.2"
+last_updated: "2026-11-05"
 domain: "prompt-engineering"
 goal: "Enforce that instruction files provide path-specific enforcement rules with unique, non-overlapping applyTo scopes"
 rationales:
@@ -11,7 +11,7 @@ rationales:
   - "Two instruction files may share an applyTo pattern when they govern orthogonal concerns and each documents that it does not conflict with the other — overlap is harmless; only undocumented competing precedence is the harm"
   - "Instructions must contain enforcement rules, not knowledge (which belongs in context files)"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
 # Instruction File Rules
@@ -35,7 +35,7 @@ Instruction files provide **path-specific AI guidance** auto-injected via `apply
 - **[M1]** Template externalization: no knowledge blocks >10 lines
 - **[M6]** Naming: kebab-case `{domain}.instructions.md`
 
-**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 ## Required YAML Frontmatter
 
@@ -47,7 +47,7 @@ version: "1.0.0"
 last_updated: "YYYY-MM-DD"
 domain: "prompt-engineering"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 ```
 
@@ -57,7 +57,7 @@ context_dependencies:
 | `applyTo` | ✅ MUST | Valid glob pattern matching ONLY the intended file types |
 | `version` | ✅ MUST | Semantic version (`major.minor.patch`). Increment on every change. |
 | `last_updated` | ✅ MUST | ISO date (`YYYY-MM-DD`). Update on every change. Enables staleness detection. |
-| `domain` | ✅ MUST | Single scalar identifying the semantic domain the instructions target (e.g. `"prompt-engineering"`, `"article-writing"`). 📖 See `00.03-metadata-contracts.md` § `domain:` field semantics. |
+| `domain` | ✅ MUST | Single scalar identifying the semantic domain the instructions target (e.g. `"prompt-engineering"`, `"article-writing"`). 📖 See `10.20-metadata-contracts.md` § `domain:` field semantics. |
 | `context_dependencies` | ✅ MUST | Folder paths of referenced context files. Enables cascade staleness detection. Required for ALL instruction files that reference context files via `📖`. |
 
 ### Permitted Overlaps
@@ -96,6 +96,8 @@ When ANY context file in a listed `context_dependencies` folder has a `last_upda
 - MUST NOT duplicate rules from other instruction/context files
 - `applyTo` MUST NOT overlap with other instruction files, except under a documented overlap shape — verify before committing
 - The only allowed overlaps are the two documented shapes in § Permitted Overlaps: a single shared-baseline file, or an explicitly-coordinated orthogonal pair
+- Before choosing `applyTo`, rank owner requirements and repository-maintained contracts above examples or incidental search results; record unresolved conflicts rather than silently selecting a rule.
+- MUST evaluate `applyTo` against representative intended and excluded paths, inspect the observed match set, and report it; pattern text or a conflict scan alone does not establish intended scope.
 - **Rules** (MUST/MUST NOT) → instruction files. **Knowledge** (why/how) → context files.
 - MUST be aware that VS Code also discovers instructions from `.claude/rules` (uses `paths` instead of `applyTo`) and configurable locations via `chat.instructionsFilesLocations` setting — verify no conflicts with these alternate paths
 
@@ -104,6 +106,7 @@ When ANY context file in a listed `context_dependencies` folder has a `last_upda
 - [ ] YAML: all required fields present and valid (C6)
 - [ ] Token budget ≤1,500 (C3)
 - [ ] `applyTo` verified conflict-free, or documented under a Permitted Overlap shape — shared-baseline or coordinated orthogonal pair (H10)
+- [ ] Representative included/excluded paths were tested and the observed `applyTo` matches are recorded
 - [ ] Imperative language throughout (H8)
 - [ ] No knowledge blocks >10 lines (M1)
 - [ ] References section with `📖` markers
@@ -111,6 +114,6 @@ When ANY context file in a listed `context_dependencies` folder has a `last_upda
 
 ## References
 
-- **📖** Context engineering: see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖** File type decisions: see `file-type-guide` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖** Token budgets: see `token-optimization` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+- **📖** [Guidance structure contract](../../.copilot/context/STRUCTURE-README.md)
+- **📖** File type decisions: see `file-type-guide` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
+- **📖** Token budgets: see `token-optimization` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)

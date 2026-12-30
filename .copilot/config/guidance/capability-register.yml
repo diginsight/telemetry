@@ -1,0 +1,1642 @@
+metadata:
+  observed_at: '2026-11-07'
+  basis: Artifact-engineering category rename and PE-meta route separation; static evidence, not runtime acceptance.
+  root_count: 8
+  artifact_count: 445
+  capability_count: 52
+  limitations:
+  - Static route preservation is not a new host-discovery or runtime acceptance observation.
+catalog:
+  title: PE capability map
+  description: Maps preserved capabilities to default routes, required contracts, loading triggers, and verification proof
+  domain: prompt-engineering
+  goal: Document the complete capability baseline and validation targets used to preserve PE system behavior during change
+  scope:
+    covers:
+    - Capability categories and use cases
+    - Entry points and artifact-chain mappings
+    - Role-level task routes, loading conditions, and proof
+    - Capability preservation verification targets
+    excludes:
+    - Governance policy definitions (owned by the governance baseline)
+    - Per-artifact implementation details
+  boundaries:
+  - MUST remain consistent with the governance baseline.
+  - MUST NOT remove capability entries without explicit user approval.
+  - MUST preserve stable entry-point mappings for existing capabilities.
+  rationales:
+  - Separating capability inventory from governance keeps both files maintainable and within budget.
+  - A dedicated capability map enables deterministic regression checks during meta updates.
+  purpose: Maps supported tasks to implementers and preservation checks.
+  authority: This map is governed by the governance baseline. Changes that remove capabilities require explicit user approval
+    per its stability rules.
+  referenced_by:
+  - '`09.90-artifact-engineering-meta validator` (capability preservation checks)'
+  - '`09.90-artifact-engineering-meta designer` (change impact analysis)'
+  - '`investigate-pe-system` (regression detection)'
+  - Context-file maintenance rules
+  loading_principle: Load required contracts and triggered methods only; references do not prove loading. Keep audit companions
+    out of routine guidance and use declared owners.
+  host_controls: '`user-invocable` controls picker visibility (default true); `disable-model-invocation` controls subagent
+    calls (default false). Model/effort need host support; omitted model uses host selection. Verify picker/model/loading
+    behavior; do not infer it from names or change pins incidentally. Agent names explicitly join category, one space and
+    filename stem. Hidden stems retain internal- and disable user invocation. Filenames are addresses, not invocation aliases.
+    Refresh host discovery after callable renames.'
+  verification:
+    quick:
+    - Every capability's default route resolves; its registered proof scenario remains available for acceptance checks.
+    - Each task route resolves its default entry, required contracts, conditional method, and observable result.
+    - Every skill remains discoverable by description, and its required resources exist.
+    deep:
+    - Trace each command's `handoffs:` on demand and verify every target exists.
+    - 'Verify tool alignment: plans are read-only, and agents have the required read/write tools.'
+    - Check boundary completeness against the declared 3/1/2 minimums.
+    - Test skill discoverability through description keywords.
+    - For every vision `scope.covers` capability tagged P0 or P1, confirm a matching use-case row exists and its command entry
+      point resolves; a missing row or command is a critical gap. Trace handoffs separately; the capability-to-command mapping
+      stays here and in the vision, not in per-artifact `implements:` fields. The `pe-meta-review` Phase 7b check 6 enforces
+      this guard.
+    regression_detection: When a change removes or modifies an artifact, check its dependent use cases and verify their routes
+      still resolve. If a route breaks, provide a replacement or get user approval.
+  authoritative_sources:
+  - url: https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference
+    description: VS Code custom-agent fields and harness-specific behavior.
+  references:
+  - label: Governance rules
+    path: 10.60-governance-and-capability-baseline.md
+  - label: Dependency graph
+    path: ../09.00-artifact-engineering/30.20-artifact-dependency-map.md
+  - label: Workflow entry points
+    path: ../09.00-artifact-engineering/00.30-pe-workflow-entry-points.md
+  - label: Guidance structure
+    path: ../STRUCTURE-README.md
+  - label: VS Code custom-agent file reference
+    url: https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference
+    classification: official
+    description: Defines VS Code custom-agent fields and host behavior.
+  context_metadata:
+    version: 1.11.0
+    last_updated: '2026-12-17'
+    document_id: f7a15a0b-d030-4b2e-9d0f-75b1a8babeaf
+capabilities:
+- name: Create prompt
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact prompt
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.50-create-or-update-pe-meta-prompt.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.50-investigate-pe-meta-prompt.prompt.md
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-prompts.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.50-output-prompt-review-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.60-output-prompt-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/20.70-output-prompt-validator-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.40-prompt-analysis-only.template.md
+  - .github/templates/09.00-artifact-engineering/30.50-prompt-implementation.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  - .github/templates/09.00-artifact-engineering/30.70-prompt-pe-meta-per-type.template.md
+  - .github/templates/09.00-artifact-engineering/30.80-prompt-simple-validation.template.md
+  - .github/templates/09.00-artifact-engineering/30.90-prompt.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded prompt target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:75
+- name: Create agent
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact agent
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.10-create-or-update-pe-meta-agent.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.10-investigate-pe-meta-agent.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-agents.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/10.10-agent.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.10-guidance-agent-examples.template.md
+  - .github/templates/09.00-artifact-engineering/10.40-output-agent-design-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.50-output-agent-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.60-output-agent-validation-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded agent target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:70
+- name: Create skill
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact skill
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.60-create-or-update-pe-meta-skill.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.60-investigate-pe-meta-skill.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-skills.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/40.10-skill.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded skill target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:76
+- name: Create instruction
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact instruction
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.40-create-or-update-pe-meta-instruction.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.40-investigate-pe-meta-instruction.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-instruction-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.60-guidance-instruction-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.70-instructions.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded instruction target under its type contract; verify same-session validation and
+    a repeated-run no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:73
+- name: Create context file
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact context
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.20-create-or-update-pe-meta-context.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.20-investigate-pe-meta-context.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-context-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.20-guidance-context-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded context target under its type contract; verify same-session validation and a
+    repeated-run no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:71
+- name: Create hook
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact hook
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.30-create-or-update-pe-meta-hook.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.30-investigate-pe-meta-hook.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-hooks.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates: []
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded hook target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:72
+- name: Create snippet
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact prompt-snippet
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/30.70-create-or-update-pe-meta-snippet.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.70-investigate-pe-meta-snippet.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-prompt-snippets.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates: []
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded prompt-snippet target under its type contract; verify same-session validation
+    and a repeated-run no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:77
+- name: Review prompt
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-meta-prompt
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.50-investigate-pe-meta-prompt.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-prompts.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.50-output-prompt-review-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.60-output-prompt-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/20.70-output-prompt-validator-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.40-prompt-analysis-only.template.md
+  - .github/templates/09.00-artifact-engineering/30.50-prompt-implementation.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  - .github/templates/09.00-artifact-engineering/30.70-prompt-pe-meta-per-type.template.md
+  - .github/templates/09.00-artifact-engineering/30.80-prompt-simple-validation.template.md
+  - .github/templates/09.00-artifact-engineering/30.90-prompt.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-pe-meta-prompt; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:89
+- name: Review agent
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-meta-agent
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.10-investigate-pe-meta-agent.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-agents.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/10.10-agent.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.10-guidance-agent-examples.template.md
+  - .github/templates/09.00-artifact-engineering/10.40-output-agent-design-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.50-output-agent-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.60-output-agent-validation-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-pe-meta-agent; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:86
+- name: Review skill
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-meta-skill
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.60-investigate-pe-meta-skill.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-skills.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/40.10-skill.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-pe-meta-skill; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:90
+- name: Review instruction
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-meta-instruction
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.40-investigate-pe-meta-instruction.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-instruction-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.60-guidance-instruction-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.70-instructions.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-pe-meta-instruction; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:88
+- name: Review context file
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-meta-context
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.20-investigate-pe-meta-context.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-context-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.20-guidance-context-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-pe-meta-context; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:87
+- name: Quick prompt
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact prompt
+  advanced_routes:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-prompts.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.50-output-prompt-review-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.60-output-prompt-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/20.70-output-prompt-validator-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.40-prompt-analysis-only.template.md
+  - .github/templates/09.00-artifact-engineering/30.50-prompt-implementation.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  - .github/templates/09.00-artifact-engineering/30.70-prompt-pe-meta-per-type.template.md
+  - .github/templates/09.00-artifact-engineering/30.80-prompt-simple-validation.template.md
+  - .github/templates/09.00-artifact-engineering/30.90-prompt.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded prompt target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:84
+- name: Quick agent
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact agent
+  advanced_routes:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-agents.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/10.10-agent.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.10-guidance-agent-examples.template.md
+  - .github/templates/09.00-artifact-engineering/10.40-output-agent-design-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.50-output-agent-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/10.60-output-agent-validation-report.template.md
+  - .github/templates/09.00-artifact-engineering/30.60-prompt-multi-agent-orchestration.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded agent target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:81
+- name: Quick context file
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact context
+  advanced_routes: []
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-context-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.20-guidance-context-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.80-promptengineering-context-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded context target under its type contract; verify same-session validation and a
+    repeated-run no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:82
+- name: Quick instruction
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact instruction
+  advanced_routes: []
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-instruction-files.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.30-artifact-engineering-reference/10.60-guidance-instruction-file.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.70-instructions.template.md
+  - .github/templates/09.30-artifact-engineering-reference/10.90-promptengineering-instruction-structure.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded instruction target under its type contract; verify same-session validation and
+    a repeated-run no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:83
+- name: Quick skill
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact skill
+  advanced_routes:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  workers:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/instructions/pe-skills.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/40.10-skill.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded skill target under its type contract; verify same-session validation and a repeated-run
+    no-op.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:85
+- name: Incorporate new guidance
+  category: artifact-engineering
+  priority: essential
+  default_entry: /update-pe-system
+  advanced_routes:
+  - .github/agents/09.90-artifact-engineering-meta/10.10-designer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.20-builder.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.30-optimizer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  - .github/prompts/09.90-artifact-engineering-meta/10.30-update-pe-artifacts-from-execution.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/00.40-investigate-pe-system.prompt.md
+  - .github/agents/09.90-artifact-engineering-meta/90.10-internal-researcher.agent.md
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.10-designer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.20-builder.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.30-optimizer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/90.10-internal-researcher.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  methods:
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  - .github/prompts/09.90-artifact-engineering-meta/10.30-update-pe-artifacts-from-execution.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/00.50-update-pe-system.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.20-output-meta-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.30-output-meta-validator-reports.template.md
+  - .github/templates/09.00-artifact-engineering/20.80-output-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.90-output-validator-fixes.template.md
+  skills: []
+  proof_scenario: Resolve and invoke the declared default route /update-pe-system; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:78
+- name: Maintain PE meta artifacts
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-meta-artifact
+  default_role_and_handoff: '/create-or-update-pe-meta-artifact: edit one PE-meta artifact with same-session strategic and type-specific validation'
+  required_contract_input: PE-meta artifact type, target, requirements, and applicable type contract
+  conditional_method: /investigate-pe-meta-artifact when requirements, scope, or ecosystem fit are unclear
+  result_and_proof: One created or updated PE-meta artifact with observed strategic and type-specific validation evidence
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/00.20-investigate-pe-meta-artifact.prompt.md
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.10-designer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.20-builder.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.30-optimizer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/90.10-internal-researcher.agent.md
+  contracts:
+  - .copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  methods:
+  - .github/prompts/09.90-artifact-engineering-meta/00.30-create-or-update-pe-meta-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/00.20-investigate-pe-meta-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/10.20-artifact-type-dispatch.template.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  findability:
+    entry: .github/prompts/09.90-artifact-engineering-meta/00.30-create-or-update-pe-meta-artifact.prompt.md
+    inputs: .github/templates/09.00-artifact-engineering/10.20-artifact-type-dispatch.template.md
+    result: .github/prompts/09.90-artifact-engineering-meta/00.30-create-or-update-pe-meta-artifact.prompt.md
+    owner_contract: .copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md
+    loading_trigger: .github/prompts/09.90-artifact-engineering-meta/00.30-create-or-update-pe-meta-artifact.prompt.md
+  proof_scenario: Maintain one bounded PE-meta artifact; run strategic and type-specific checks and confirm a repeat run is a no-op.
+  improvement_candidates: []
+  evidence: .github/prompts/09.90-artifact-engineering-meta/00.30-create-or-update-pe-meta-artifact.prompt.md:1
+- name: Audit health
+  category: artifact-engineering
+  priority: essential
+  default_entry: /investigate-pe-system-health
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/10.20-investigate-pe-guidance-adherence.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/10.10-investigate-pe-system-health.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/00.40-investigate-pe-system.prompt.md
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.10-designer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.20-builder.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.30-optimizer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/90.10-internal-researcher.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  methods:
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  - .github/prompts/09.90-artifact-engineering-meta/10.30-update-pe-artifacts-from-execution.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.20-output-meta-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.30-output-meta-validator-reports.template.md
+  - .github/templates/09.00-artifact-engineering/20.80-output-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.90-output-validator-fixes.template.md
+  skills: []
+  proof_scenario: Detect stale areas, review the bounded selection, record recommendations and the review log, and leave inspected
+    target artifacts unchanged.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:68
+- name: Optimize artifacts
+  category: artifact-engineering
+  priority: essential
+  default_entry: /update-pe-system --dim efficiency --skip structure,consistency
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/00.50-update-pe-system.prompt.md
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.10-designer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.20-builder.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.30-optimizer.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  - .github/agents/09.90-artifact-engineering-meta/90.10-internal-researcher.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  methods:
+  - .github/prompts/09.90-artifact-engineering-meta/90.00-system-review-pipeline.contract.md
+  - .github/prompts/09.90-artifact-engineering-meta/10.30-update-pe-artifacts-from-execution.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.20-output-meta-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.30-output-meta-validator-reports.template.md
+  - .github/templates/09.00-artifact-engineering/20.80-output-researcher-report.template.md
+  - .github/templates/09.00-artifact-engineering/20.90-output-validator-fixes.template.md
+  skills: []
+  proof_scenario: Run the efficiency lens with required research and explicit approval; apply only approved changes and record
+    regression evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:80
+- name: Validate PE quality
+  category: cross-artifact-validation
+  priority: essential
+  default_entry: pe-prompt-engineering-validation
+  advanced_routes:
+  - .github/skills/pe-artifact-coherence-check/SKILL.md
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.60-output-prompt-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/20.90-output-validator-fixes.template.md
+  skills:
+  - .github/skills/pe-artifact-coherence-check/SKILL.md
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Load the validation skill for a bounded artifact and record evidence for applicable checks without claiming
+    unrun checks.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:93
+- name: Audit coherence
+  category: cross-artifact-validation
+  priority: essential
+  default_entry: pe-artifact-coherence-check
+  advanced_routes: []
+  workers:
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/09.90-artifact-engineering-meta/10.40-validator.agent.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/20.60-output-prompt-validation-phases.template.md
+  - .github/templates/09.00-artifact-engineering/20.90-output-validator-fixes.template.md
+  skills:
+  - .github/skills/pe-artifact-coherence-check/SKILL.md
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Load the coherence skill for a changed contract and its consumers; verify references, compatible rules and
+    handoff targets.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:92
+- name: Document a repository end to end
+  category: documentation
+  priority: essential
+  default_entry: '@10.20-app-documentation manager'
+  conditional_method: 'When the run needs them: acquisition .copilot/context/10.20-app-documentation/10.75-evidence-acquisition.md;
+    run .copilot/context/10.20-app-documentation/20.70-run-model.md; composition .copilot/context/10.20-app-documentation/10.40-documentation-authoring-criteria.md;
+    verification .copilot/context/10.20-app-documentation/30.40-verification-gates.md'
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.60-create-or-update-documentation-set.prompt.md
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.61-doc-use-case-overview.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route @10.20-app-documentation manager; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:98
+- name: Scan a repository for robustness findings
+  category: development
+  priority: supporting
+  default_entry: '@10.00-app-development robustness-manager'
+  advanced_routes:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/prompts/10.00-app-development/00.10-investigate-dev-harden-scan.prompt.md
+  - .github/agents/10.00-app-development/90.10-internal-robustness-analyst.agent.md
+  workers:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/agents/10.00-app-development/90.10-internal-robustness-analyst.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/agents/10.00-app-development/90.10-internal-robustness-analyst.agent.md
+  templates:
+  - .github/templates/10.00-app-development/10.10-finding-record.template.md
+  skills: []
+  proof_scenario: Resolve and invoke the declared default route @10.00-app-development robustness-manager; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:111
+- name: Build the component registry
+  category: documentation
+  priority: essential
+  default_entry: /create-or-update-documentation-component-registry
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.10-create-or-update-documentation-component-registry.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /create-or-update-documentation-component-registry; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:94
+- name: Investigate one component × one area
+  category: documentation
+  priority: essential
+  default_entry: /investigate-component-evidence
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.20-investigate-component-evidence.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /investigate-component-evidence; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:99
+- name: Write one documentation page
+  category: documentation
+  priority: essential
+  default_entry: /create-or-update-documentation-page
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.30-create-or-update-documentation-page.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /create-or-update-documentation-page; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:102
+- name: Verify pages against evidence
+  category: documentation
+  priority: essential
+  default_entry: /run-documentation-verification
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.40-run-documentation-verification.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /run-documentation-verification; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:101
+- name: Update docs for a change set
+  category: documentation
+  priority: essential
+  default_entry: /update-documentation-from-changes
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/prompts/10.20-app-documentation/00.50-update-documentation-from-changes.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  - .github/skills/code-documenter/SKILL.md
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route /update-documentation-from-changes; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:100
+- name: Scan one component × one invariant class
+  category: development
+  priority: supporting
+  default_entry: /investigate-dev-harden-scan
+  advanced_routes:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  workers:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/agents/10.00-app-development/90.10-internal-robustness-analyst.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/agents/10.00-app-development/90.10-internal-robustness-analyst.agent.md
+  templates:
+  - .github/templates/10.00-app-development/10.10-finding-record.template.md
+  skills: []
+  proof_scenario: Resolve and invoke the declared default route /investigate-dev-harden-scan; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:112
+- name: Consolidate findings into a plan
+  category: planning
+  priority: essential
+  default_entry: /create-dev-harden-plan
+  advanced_routes:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  - .github/prompts/10.00-app-development/00.20-create-dev-harden-plan.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Resolve and invoke the declared default route /create-dev-harden-plan; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates:
+  - Reconcile the planning route with the dedicated work-item planning prompts before regenerating the catalog.
+  - The route catalog currently points planning to the robustness-plan command; the plan assigns work-item planning prompts
+    as the target default.
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:104
+- name: Capture from a live surface
+  category: documentation
+  priority: essential
+  default_entry: evidence-capture
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/evidence-capture/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route evidence-capture` skill; verify the capability-specific artifact
+    or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:95
+- name: Close documentation after issue or plan implementation
+  category: documentation
+  priority: essential
+  default_entry: work-item-documentation-closure
+  advanced_routes:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/skills/work-item-documentation-closure/SKILL.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  contracts:
+  - .copilot/context/00.00-core/10.10-capability-map.md
+  methods:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  - .github/agents/10.20-app-documentation/90.10-internal-author.agent.md
+  - .github/agents/10.20-app-documentation/90.20-internal-code-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.30-internal-configuration-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.40-internal-data-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.50-internal-devops-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.60-internal-environment-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.70-internal-security-investigator.agent.md
+  - .github/agents/10.20-app-documentation/90.80-internal-verifier.agent.md
+  templates:
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.50-doc-component-minor.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  - .github/templates/10.21-app-documentation-chapters/30.60-doc-use-case.template.md
+  skills:
+  - .github/skills/work-item-documentation-closure/SKILL.md
+  proof_scenario: Resolve and invoke the declared default route work-item-documentation-closure` skill; verify the capability-specific
+    artifact or task result and its required handoff/validation evidence.
+  improvement_candidates: []
+  evidence: .copilot/context/00.00-core/10.10-capability-map.md:96
+- name: Bootstrap context
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-repository-knowledge
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/00.10-create-or-update-repository-knowledge.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/STRUCTURE-README.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Load the portable bootstrap and role bindings, then verify the task receives only the declared context and
+    instructions.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Use PE artifact workflow
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.20-builder.agent.md
+  - .github/agents/09.10-artifact-engineering/10.10-researcher.agent.md
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.30-update-pe-artifact.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/pe-common.instructions.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.30-update-pe-artifact.prompt.md
+  templates: []
+  skills: []
+  proof_scenario: For clear requirements, author and validate in the current session; for uncertainty, investigate without
+    target writes and continue authorized work in place.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Create or review templates
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact template
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/10.30-validator.agent.md
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/30.80-create-or-update-pe-meta-template.prompt.md
+  - .github/prompts/09.90-artifact-engineering-meta/20.80-investigate-pe-meta-template.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/pe-templates.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Author a template from clear requirements; separately invoke investigate-pe-artifact for review and verify
+    that investigation leaves the template unchanged.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Review hooks
+  category: artifact-engineering
+  priority: supporting
+  default_entry: /investigate-pe-meta-hook
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.30-investigate-pe-meta-hook.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/pe-hooks.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Review a hook configuration and verify its event, timeout, security policy, cross-platform behavior and
+    companion scripts.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Review snippets
+  category: artifact-engineering
+  priority: supporting
+  default_entry: /investigate-pe-meta-snippet
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/20.70-investigate-pe-meta-snippet.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/pe-prompt-snippets.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Review a prompt snippet and verify that it is concise, consumer-scoped and not duplicating canonical context.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Align artifacts across repositories
+  category: artifact-engineering
+  priority: supporting
+  default_entry: /align-pe-artifacts
+  advanced_routes:
+  - .github/prompts/09.90-artifact-engineering-meta/10.40-align-pe-artifacts.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/03.00-decisions/10.20-metadata-contracts.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Compare a bounded artifact set across the hub and one or more peer repositories; verify portable guidance
+    stays repository-agnostic, peer capabilities are merged back or kept local, and local facts remain with their host.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Analyze an issue from the conversation
+  category: planning
+  priority: essential
+  default_entry: /investigate-work-item
+  advanced_routes:
+  - .github/prompts/04.00-planning/00.10-investigate-work-item.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/04.00-planning/10.80-work-item-north-star-contract.md
+  - .copilot/context/04.00-planning/10.85-request-trace-and-goal-fit.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Turn the current conversation into a bounded issue analysis; verify the north star, scope, evidence, decisions
+    and downstream plan handoff.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Design and create articles
+  category: writing
+  priority: supporting
+  default_entry: /create-article
+  advanced_routes:
+  - .github/prompts/01.00-writing/00.10-create-article.prompt.md
+  - .github/prompts/01.00-writing/00.60-create-documentation.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/article-writing.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Create one article from supplied evidence and an audience; verify the chosen article shape, factual claims,
+    references and accessibility.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Create technical-session outputs
+  category: writing
+  priority: supporting
+  default_entry: /create-technical-session-analysis
+  advanced_routes:
+  - .github/prompts/01.00-writing/00.20-create-technical-session-analysis.prompt.md
+  - .github/prompts/01.00-writing/00.30-create-technical-session-summary.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/article-writing.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Produce a technical-session analysis or summary from supplied notes; verify claims and actions against the
+    supplied source.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Review articles and series
+  category: writing
+  priority: supporting
+  default_entry: /investigate-article
+  advanced_routes:
+  - .github/prompts/01.00-writing/00.40-investigate-article.prompt.md
+  - .github/prompts/01.00-writing/00.50-investigate-article-series.prompt.md
+  - .github/prompts/01.00-writing/00.70-investigate-documentation.prompt.md
+  workers: []
+  contracts:
+  - .github/instructions/article-writing.instructions.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Review one article or series; verify consistency, evidence, references, series linkage and actionable gaps.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Create or refresh a readable Reference page via the documentation manager
+  category: documentation
+  priority: essential
+  default_entry: /create-or-update-class-reference
+  advanced_routes:
+  - .github/prompts/10.20-app-documentation/00.70-create-or-update-class-reference.prompt.md
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  contracts:
+  - .copilot/context/10.20-app-documentation/10.60-documentation-structure.md
+  - .copilot/context/10.20-app-documentation/10.20-component-facets.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Create or refresh the Reference page(s) for one class, API unit or library through the documentation manager's
+    scoped in-depth review; verify the API-unit or reference-entry shape against evidence dossiers and the verifier.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Apply development practices
+  category: development
+  priority: supporting
+  default_entry: /update-diginsight-project-logging
+  advanced_routes:
+  - .github/prompts/10.00-app-development/00.30-update-diginsight-concurrency-control.prompt.md
+  - .github/prompts/10.00-app-development/00.40-update-diginsight-defaultcredentialprovider-credentials.prompt.md
+  - .github/prompts/10.00-app-development/00.50-update-diginsight-project-logging.prompt.md
+  - .github/prompts/10.00-app-development/00.60-update-diginsight-class-logging.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/10.00-app-development/
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Apply the selected logging, concurrency or credential practice to a bounded component; verify its source
+    contract and avoid unapproved dependencies.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Refresh validation catalogue
+  category: validation
+  priority: essential
+  default_entry: /update-validation-catalog
+  advanced_routes:
+  - .github/prompts/10.10-app-validation/00.10-update-validation-catalog.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/10.10-app-validation/
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Refresh a bounded set of validation cases from source evidence; verify each case has an observable outcome,
+    safe action and grounded expectation.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Integrate Learning Hub observations
+  category: learning-hub
+  priority: supporting
+  default_entry: '@90.00-learning-hub observation-investigator'
+  advanced_routes:
+  - .github/agents/90.00-learning-hub/10.10-observation-investigator.agent.md
+  - .github/prompts/90.00-learning-hub/00.10-create-or-update-conference-session-content.prompt.md
+  - .github/prompts/90.00-learning-hub/00.20-investigate-quarto-navigation-status.prompt.md
+  - .github/prompts/90.00-learning-hub/00.30-update-learning-hub-kebab-paths.prompt.md
+  - .github/prompts/90.00-learning-hub/00.40-update-learning-hub-broken-links.prompt.md
+  - .github/prompts/90.00-learning-hub/00.50-create-or-update-learning-hub-from-observation.prompt.md
+  workers: []
+  contracts:
+  - .copilot/context/90.00-learning-hub/
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Investigate one Learning Hub observation; verify its disposition is evidence-backed and preserves module-specific
+    workflows.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Research a technical spike
+  category: research
+  priority: supporting
+  default_entry: '@91.00-imported research-technical-spike'
+  advanced_routes:
+  - .github/agents/91.00-imported/10.40-research-technical-spike.agent.md
+  workers: []
+  contracts:
+  - .copilot/context/02.00-research/
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Research one bounded technical spike; verify the recommendation is supported by primary evidence and records
+    assumptions and limits.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Use imported specialist agents
+  category: imported
+  priority: optional
+  default_entry: '@91.00-imported microsoft-study-mode'
+  advanced_routes:
+  - .github/agents/91.00-imported/10.10-dotnet-upgrade.agent.md
+  - .github/agents/91.00-imported/10.20-gpt-5-beast-mode.agent.md
+  - .github/agents/91.00-imported/10.30-microsoft-study-mode.agent.md
+  - .github/agents/91.00-imported/10.50-search-ai-optimization-expert.agent.md
+  workers: []
+  contracts: []
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Invoke one imported specialist for its declared domain; verify repository-owned requirements and safety
+    boundaries remain authoritative.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Run pipeline conservation checks
+  category: validation
+  priority: supporting
+  default_entry: pipeline-conservation-checks
+  advanced_routes:
+  - .github/skills/pipeline-conservation-checks/SKILL.md
+  workers: []
+  contracts:
+  - .copilot/context/10.10-app-validation/
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Run a conservation check scoped to one pipeline run; verify the result distinguishes pass, failure, difference
+    and pending evidence.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+- name: Capture and route signals
+  category: artifact-engineering
+  priority: supporting
+  default_entry: signal-capture
+  advanced_routes:
+  - .github/skills/signal-capture/SKILL.md
+  workers: []
+  contracts:
+  - .copilot/context/03.00-decisions/10.40-plan-blocker-prevention-and-resolution.md
+  methods: []
+  templates: []
+  skills: []
+  proof_scenario: Capture one out-of-scope signal; verify its authority, relevance, actionability and recommended destination
+    are explicit.
+  improvement_candidates: []
+  evidence: src/docs/90.00-issues/202610/20261018.01-guidance-peartifacts-structure/asset/revalidation-evidence.json
+task_routes:
+- task: Planning
+  category: planning
+  priority: essential
+  default_entry: /create-work-item-plan
+  default_role_and_handoff: /create-work-item-plan
+  required_contract_input: Findings + plan contract
+  conditional_method: Opportunities
+  result_and_proof: Traceable plan
+  advanced_routes:
+  - .github/prompts/04.00-planning/00.20-create-work-item-plan.prompt.md
+  - .github/prompts/04.00-planning/00.30-update-work-item.prompt.md
+  - .github/agents/04.00-planning/10.20-task-planner.agent.md
+  - .github/agents/04.00-planning/10.10-task-researcher.agent.md
+  workers:
+  - .github/agents/04.00-planning/10.20-task-planner.agent.md
+  contracts:
+  - .copilot/context/04.00-planning/10.30-plan-authoring-discipline.md
+  - .copilot/context/04.00-planning/10.80-work-item-north-star-contract.md
+  - .copilot/context/04.00-planning/10.85-request-trace-and-goal-fit.md
+  methods:
+  - .github/agents/04.00-planning/10.20-task-planner.agent.md
+  templates:
+  - .github/templates/04.00-planning/10.20-work-item-plan.template.md
+  skills: []
+  proof_scenario: Invoke the work-item plan route for a bounded task; verify a north-star-complete plan passes lint, refreshes
+    from current evidence when requested, and assigns sessions only where work must wait.
+  findability:
+    entry: .github/prompts/04.00-planning/00.20-create-work-item-plan.prompt.md
+    inputs: .copilot/context/04.00-planning/10.30-plan-authoring-discipline.md
+    result: .github/templates/04.00-planning/10.20-work-item-plan.template.md
+    owner_contract: .github/agents/04.00-planning/10.20-task-planner.agent.md
+    loading_trigger: .github/prompts/04.00-planning/00.20-create-work-item-plan.prompt.md
+  improvement_candidates: []
+- task: Documentation
+  category: documentation
+  priority: essential
+  default_entry: '@10.20-app-documentation manager'
+  default_role_and_handoff: '@10.20-app-documentation manager → investigators/author/verifier'
+  required_contract_input: Documentation binding + source evidence
+  conditional_method: Plan-required facets
+  result_and_proof: Verified pages
+  advanced_routes: []
+  workers:
+  - .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  contracts:
+  - .copilot/context/10.20-app-documentation/10.60-documentation-structure.md
+  - .copilot/context/10.20-app-documentation/10.65-documentation-lifecycle.md
+  - .copilot/context/10.20-app-documentation/30.10-source-sets-and-propagation.md
+  methods:
+  - .github/agents/10.20-app-documentation/
+  templates:
+  - .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+  - .github/templates/10.20-app-documentation/10.80-doc-evidence-dossier.template.md
+  skills:
+  - .github/skills/code-documenter/SKILL.md
+  proof_scenario: Run the manager for one bounded component; verify investigator dossiers, an authored page, and a verifier
+    result tied to evidence.
+  findability:
+    entry: .github/agents/10.20-app-documentation/10.90-manager.agent.md
+    inputs: .copilot/context/10.20-app-documentation/10.60-documentation-structure.md
+    result: .github/templates/10.20-app-documentation/10.40-doc-chapter-overview.template.md
+    owner_contract: .github/agents/10.20-app-documentation/10.90-manager.agent.md
+    loading_trigger: .github/agents/10.20-app-documentation/10.90-manager.agent.md
+  improvement_candidates: []
+- task: Validation and parity
+  category: validation
+  priority: essential
+  default_entry: '@10.10-app-validation pipeline-run-executor'
+  default_role_and_handoff: '@10.10-app-validation pipeline-run-executor (pipeline only); migration parity: /run-unit-parity-validation;
+    other runtime surfaces: binding-declared executor'
+  required_contract_input: Surface kind + expectation mode + bindings + cases; migration adds predecessor and parity boundary
+  conditional_method: Shared comparison or conservation; migration parity contract only for migrations
+  result_and_proof: Evidence scoped to source or runtime observations; no inferred runtime parity
+  advanced_routes:
+  - .github/agents/10.10-app-validation/10.30-pipeline-run-executor.agent.md
+  - .github/prompts/10.10-app-validation/00.20-run-validation-full.prompt.md
+  - .github/prompts/10.10-app-validation/00.30-run-validation-surface.prompt.md
+  - .github/prompts/10.10-app-validation/00.40-investigate-validation-run-evidence.prompt.md
+  - .github/skills/test-case-authoring/SKILL.md
+  - .github/agents/10.10-app-validation/90.10-internal-catalog-curator.agent.md
+  - .github/agents/10.10-app-validation/90.20-internal-evidence-verifier.agent.md
+  workers:
+  - .github/agents/10.10-app-validation/10.30-pipeline-run-executor.agent.md
+  contracts:
+  - .copilot/context/10.10-app-validation/
+  methods:
+  - .github/agents/10.10-app-validation/
+  templates:
+  - .github/templates/10.10-app-validation/10.30-output-validation-run-report.template.md
+  skills:
+  - .github/skills/test-case-authoring/SKILL.md
+  proof_scenario: Execute one read-only case from its bound profile; verify each claim is backed by a recorded observation
+    and declared differences remain visible.
+  findability:
+    entry: .github/agents/10.10-app-validation/10.30-pipeline-run-executor.agent.md
+    inputs: .copilot/context/10.10-app-validation/10.10-binding-layer-contract.md
+    result: .github/templates/10.10-app-validation/10.30-output-validation-run-report.template.md
+    owner_contract: .github/agents/10.10-app-validation/10.30-pipeline-run-executor.agent.md
+    loading_trigger: .github/agents/10.10-app-validation/10.30-pipeline-run-executor.agent.md
+  improvement_candidates: []
+- task: Writing
+  category: writing
+  priority: supporting
+  default_entry: '@01.00-writing documentation-builder'
+  default_role_and_handoff: '@01.00-writing documentation-builder → validator'
+  required_contract_input: Dossier + bound template
+  conditional_method: Workflow-required review
+  result_and_proof: Verified page
+  advanced_routes:
+  - .github/agents/01.00-writing/10.10-documentation-builder.agent.md
+  - .github/agents/01.00-writing/90.10-internal-documentation-researcher.agent.md
+  - .github/agents/01.00-writing/90.20-internal-documentation-validator.agent.md
+  workers:
+  - .github/agents/01.00-writing/10.10-documentation-builder.agent.md
+  contracts:
+  - .github/instructions/article-writing.instructions.md
+  - .github/instructions/documentation.instructions.md
+  - .copilot/context/10.20-app-documentation/30.20-stream-contract.md
+  methods:
+  - .github/agents/01.00-writing/
+  templates:
+  - .github/templates/01.00-writing/10.10-article.template.md
+  - .github/templates/10.21-app-documentation-chapters/10.20-doc-architecture-page.template.md
+  skills:
+  - .github/skills/article-review/SKILL.md
+  proof_scenario: Build one page from a bound evidence dossier and template; verify factual claims, references, and reader-facing
+    shape.
+  findability:
+    entry: .github/agents/01.00-writing/10.10-documentation-builder.agent.md
+    inputs: .github/instructions/article-writing.instructions.md
+    result: .github/templates/01.00-writing/10.10-article.template.md
+    owner_contract: .github/agents/01.00-writing/10.10-documentation-builder.agent.md
+    loading_trigger: .github/agents/01.00-writing/10.10-documentation-builder.agent.md
+  improvement_candidates: []
+- task: Robustness
+  category: development
+  priority: supporting
+  default_entry: '@10.00-app-development robustness-manager'
+  default_role_and_handoff: '@10.00-app-development robustness-manager → investigator/analyst'
+  required_contract_input: Component + invariant evidence
+  conditional_method: Selected invariant scan
+  result_and_proof: Reproducible findings + plan
+  advanced_routes: []
+  workers:
+  - .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  contracts:
+  - .copilot/context/10.00-app-development/
+  methods:
+  - .github/agents/10.00-app-development/
+  templates:
+  - .github/templates/10.00-app-development/10.10-finding-record.template.md
+  skills: []
+  proof_scenario: Scan one component against one invariant class; verify each promoted finding has a reproducible candidate
+    and evidence-grounded remedy.
+  findability:
+    entry: .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+    inputs: .copilot/context/10.00-app-development/10.10-hardening-invariant-catalog.md
+    result: .github/templates/10.00-app-development/10.10-finding-record.template.md
+    owner_contract: .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+    loading_trigger: .github/agents/10.00-app-development/10.20-robustness-manager.agent.md
+  improvement_candidates: []
+- task: Migration
+  category: migration
+  priority: essential
+  default_entry: '@11.00-app-migration unit-migrator'
+  default_role_and_handoff: '@11.00-app-migration unit-migrator'
+  required_contract_input: Predecessor/successor + ruleset owner constraints
+  conditional_method: '`/run-unit-parity-validation` if requested'
+  result_and_proof: Migrated unit; parity evidence if requested
+  advanced_routes:
+  - .github/prompts/11.10-app-migration-validation/00.10-run-unit-parity-validation.prompt.md
+  workers:
+  - .github/agents/11.00-app-migration/10.10-unit-migrator.agent.md
+  contracts:
+  - .copilot/context/11.00-app-migration/
+  - .copilot/context/11.00-app-migration/10.05-ruleset-model.md
+  methods:
+  - .github/agents/11.00-app-migration/
+  templates: []
+  skills: []
+  proof_scenario: Migrate one bounded unit under its declared ruleset; verify required parity evidence or explicitly record
+    the known difference.
+  findability:
+    entry: .github/agents/11.00-app-migration/10.10-unit-migrator.agent.md
+    inputs: .copilot/context/11.00-app-migration/10.05-ruleset-model.md
+    result: .github/agents/11.00-app-migration/10.10-unit-migrator.agent.md
+    owner_contract: .github/agents/11.00-app-migration/10.10-unit-migrator.agent.md
+    loading_trigger: .github/agents/11.00-app-migration/10.10-unit-migrator.agent.md
+  improvement_candidates: []
+- task: Artifact engineering
+  category: artifact-engineering
+  priority: essential
+  default_entry: /create-or-update-pe-artifact
+  default_role_and_handoff: '/create-or-update-pe-artifact: same-session authoring and validation'
+  required_contract_input: Artifact type, target, requirements and type contract
+  conditional_method: investigate-pe-artifact for uncertain requirements
+  result_and_proof: Contract-compliant artifact and observed checks
+  advanced_routes:
+  - .github/agents/09.10-artifact-engineering/
+  workers: []
+  contracts:
+  - .copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md
+  - .github/templates/09.00-artifact-engineering/10.20-artifact-type-dispatch.template.md
+  methods:
+  - .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.20-investigate-pe-artifact.prompt.md
+  - .github/prompts/09.10-artifact-engineering/00.30-update-pe-artifact.prompt.md
+  templates:
+  - .github/templates/09.00-artifact-engineering/10.20-artifact-type-dispatch.template.md
+  findability:
+    entry: .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+    inputs: .github/templates/09.00-artifact-engineering/10.20-artifact-type-dispatch.template.md
+    result: .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+    owner_contract: .copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md
+    loading_trigger: .github/prompts/09.10-artifact-engineering/00.10-create-or-update-pe-artifact.prompt.md
+  skills:
+  - .github/skills/pe-prompt-engineering-validation/SKILL.md
+  proof_scenario: Create or update a bounded artifact under its type contract in the current session; verify validation, repeat-run
+    stability and read-only investigation on the satisfied target.
+  improvement_candidates: []

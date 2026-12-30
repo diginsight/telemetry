@@ -1,21 +1,21 @@
 ---
 description: Tier 1 (auto-loaded) essentials for article writing — voice, mechanics, formatting, accessibility, and boundaries. Extends documentation.instructions.md. For Diátaxis patterns, required elements, and deep writing style rules, see Tier 2 context file.
-applyTo: '*.md,[0-9]*/**/*.md,_*/**/*.md,docs/**/*.md'
+applyTo: '*.md,[0-9]*/**/*.md,_*/**/*.md,docs/**/*.md,src/docs/**/*.md'
+version: "1.8.0"
+last_updated: "2026-12-11"
 domain: "article-writing"
 context_dependencies:
-  - ".copilot/context/01.00-article-writing/"
+  - ".copilot/context/01.00-writing/"
 ---
 
 # Article Writing Instructions — Tier 1 (Auto-Loaded Essentials)
 
-> **Always-loaded essentials** for article writing: voice, mechanics, formatting, accessibility, and boundaries.
->
 > **Two-tier system:**
 > - **Tier 1 (this file)** — Always auto-loaded for `.md` files. Voice principles, mechanical rules, formatting, accessibility, critical boundaries.
-> - **Tier 2** — `.copilot/context/01.00-article-writing/03-article-creation-rules.md` — Diátaxis patterns, required elements, writing style deep rules, technical content, quality checklists, common patterns. Loaded on-demand by creation/review prompts.
+> - **Tier 2** — `.copilot/context/01.00-writing/10.20-article-creation-rules.md` — Diátaxis patterns, required elements, writing style deep rules, technical content, quality checklists, common patterns. Loaded on-demand by creation/review prompts.
 > - **Base layer** — `documentation.instructions.md` — Structure, reference classification, dual metadata
 >
-> **⚠️ Does NOT apply to changelog files (`*.changelog.md`).** Sibling changelog files match this file's `applyTo` glob, but the voice, structure, and formatting rules here do NOT apply to them. Changelog files are machine-oriented history records governed by `changelog-files.instructions.md`.
+> **Does not apply to metadata companions:** these audit records are governed by `metadata-files.instructions.md`.
 
 ## Your Role
 
@@ -35,7 +35,7 @@ When gathering source material for an article (transcript, slides, recording, no
 
 - Non-public material (e.g. full transcripts, slide decks, recordings) MAY live only in an external mirror — **read it in place; NEVER copy private assets into the public repo.**
 - The public article MAY note that the full source is private (link/credit only), preserving attribution.
-- **📖** Resolution rules: `.copilot/context/90.00-learning-hub/00-repository-configuration.md`
+- **📖** Resolution rules: `.copilot/context/90.00-learning-hub/10.40-repository-configuration.md`
 
 ---
 
@@ -94,6 +94,8 @@ When gathering source material for an article (transcript, slides, recording, no
 **When in doubt, don't capitalize.**
 
 **Acronym expansion:** Only capitalize proper nouns when spelling out acronyms.
+
+**First use:** Every document MUST introduce each abbreviation or code at its first use in the body as `Expanded form (CODE)`.
 - ✅ "application programming interface (API)"
 - ❌ "Application Programming Interface (API)"
 
@@ -161,7 +163,7 @@ Always include the serial comma in lists of three or more items.
 
 Every article MUST identify its Diátaxis type: **Tutorial** (learning-oriented), **How-to** (task-oriented), **Reference** (information-oriented), or **Explanation** (understanding-oriented). Each type defines a required structure pattern and voice.
 
-📖 **Full type patterns with structure, voice, and examples:** `.copilot/context/01.00-article-writing/03-article-creation-rules.md`
+📖 **Full type patterns with structure, voice, and examples:** `.copilot/context/01.00-writing/10.20-article-creation-rules.md`
 
 ---
 
@@ -169,7 +171,7 @@ Every article MUST identify its Diátaxis type: **Tutorial** (learning-oriented)
 
 Every article MUST include: YAML frontmatter (top), TOC (>500 words; target 5–9 items, parallel construction), Introduction (hook + scope + prerequisites), Body (H2/H3 hierarchy, progressive disclosure, max H3 depth), Conclusion (key takeaways + next steps + series navigation), References (emoji-classified), Validation metadata (bottom HTML comment).
 
-📖 **Full element templates, YAML examples, metadata code blocks:** `.copilot/context/01.00-article-writing/03-article-creation-rules.md`
+📖 **Full element templates, YAML examples, metadata code blocks:** `.copilot/context/01.00-writing/10.20-article-creation-rules.md`
 
 ### Emoji prefixes on H2 headings (MUST)
 
@@ -226,8 +228,8 @@ Every article MUST include: YAML frontmatter (top), TOC (>500 words; target 5–
 - **Jargon rule:** Mark new terms with `<mark>` on first use AND explain in-context. Once explained, use the shorthand freely.
 - **Readability targets:** Flesch 50–70, sentences 15–25 words, paragraphs 3–5 sentences. Adjust by Diátaxis type (tutorials easier, reference harder).
 
-📖 **Full rules with examples, global-ready checklist, jargon audience guidance:** `.copilot/context/01.00-article-writing/03-article-creation-rules.md`
-📖 **Quantitative metrics, wordy→crisp replacement tables:** `.copilot/context/01.00-article-writing/01-style-guide.md`
+📖 **Full rules with examples, global-ready checklist, jargon audience guidance:** `.copilot/context/01.00-writing/10.20-article-creation-rules.md`
+📖 **Quantitative metrics, wordy→crisp replacement tables:** `.copilot/context/01.00-writing/10.50-style-guide.md`
 
 ---
 
@@ -341,19 +343,19 @@ Tables MUST be properly introduced, especially when:
 
 ### Links
 **Descriptive link text (NEVER "click here"):**
-- ✅ "See the [Microsoft Writing Style Guide](url) for details."
-- ❌ "Click [here](url) for details."
+- ✅ "See the [Microsoft Writing Style Guide]&#40;url&#41; for details."
+- ❌ "Click [here]&#40;url&#41; for details."
 
 **Information scent (REQUIRED):**
 Link text MUST contain <mark>trigger words</mark> that match what readers are looking for. Users follow links based on "information scent" — cues that signal whether the link leads to useful content.
-- ✅ "See [Configuring OAuth 2.0 for Azure Functions](url) for authentication setup."
-- ❌ "See [this page](url) for more information."
-- ❌ "Learn more [here](url)."
+- ✅ "See [Configuring OAuth 2.0 for Azure Functions]&#40;url&#41; for authentication setup."
+- ❌ "See [this page]&#40;url&#41; for more information."
+- ❌ "Learn more [here]&#40;url&#41;."
 - **Heading links:** Specific, task-oriented headings carry stronger scent than generic ones ("Deploy your first function" > "Getting started")
 
 **File links (workspace-relative paths):**
-- `[filename.md](path/to/filename.md)`
-- `[filename.md](filename.md#L10)` for specific lines
+- `[filename.md]&#40;path/to/filename.md&#41;`
+- `[filename.md]&#40;filename.md#L10&#41;` for specific lines
 - No backticks around file links
 
 ### Images and Visual Documentation
@@ -369,7 +371,7 @@ Link text MUST contain <mark>trigger words</mark> that match what readers are lo
 - **Max 5 annotations** per screenshot — split into multiple if more needed
 - **Complex diagrams:** Short alt text + detailed text description below for diagrams with 4+ relationships
 
-📖 **Visual budgets and diagramming standards:** `.copilot/context/01.00-article-writing/01-style-guide.md`
+📖 **Visual budgets and diagramming standards:** `.copilot/context/01.00-writing/10.50-style-guide.md`
 
 ---
 
@@ -411,7 +413,7 @@ Link text MUST contain <mark>trigger words</mark> that match what readers are lo
 
 For technical articles: verify claims against official docs, test all code, specify versions, include prerequisites, note platform differences. Never include real credentials (use `YOUR_API_KEY` placeholders).
 
-📖 **Full rules with code example patterns, version control, security:** `.copilot/context/01.00-article-writing/03-article-creation-rules.md`
+📖 **Full rules with code example patterns, version control, security:** `.copilot/context/01.00-writing/10.20-article-creation-rules.md`
 
 ---
 
@@ -457,7 +459,7 @@ For technical articles: verify claims against official docs, test all code, spec
 
 Before completing an article, verify: **Structure** (Diátaxis type, required sections, TOC, emoji H2s) | **Style** (sentence caps, contractions, second person, active voice, plain language, global-ready) | **Mechanics** (Oxford commas, em dashes, en dashes, no combined formatting, max 7 procedure steps) | **Accessibility** (inclusive language, descriptive links, alt text) | **References** (emoji-classified, descriptions, grouped) | **Metadata** (top YAML + bottom validation comment)
 
-📖 **Full per-item checklist (8 categories, 40+ items):** `.copilot/context/01.00-article-writing/03-article-creation-rules.md`
+📖 **Full per-item checklist (8 categories, 40+ items):** `.copilot/context/01.00-writing/10.20-article-creation-rules.md`
 
 ---
 
@@ -466,14 +468,12 @@ Before completing an article, verify: **Structure** (Diátaxis type, required se
 **External:** [Microsoft Writing Style Guide](https://learn.microsoft.com/en-us/style-guide/) 📘 • [Diátaxis Framework](https://diataxis.fr/) 📗 • [Google Developer Style Guide](https://developers.google.com/style) 📘 • [WCAG Guidelines](https://www.w3.org/WAI/standards-guidelines/wcag/) 📘
 
 **Context files (on-demand):**
-- 📖 `.copilot/context/01.00-article-writing/03-article-creation-rules.md` — Diátaxis patterns, required elements, writing style deep rules, technical content, checklists, common patterns
-- 📖 `.copilot/context/01.00-article-writing/01-style-guide.md` — Quantitative targets, replacement tables
-- 📖 `.copilot/context/01.00-article-writing/02-validation-criteria.md` — Quality thresholds, freshness scoring
+- 📖 `.copilot/context/01.00-writing/10.20-article-creation-rules.md` — Diátaxis patterns, required elements, writing style deep rules, technical content, checklists, common patterns
+- 📖 `.copilot/context/01.00-writing/10.50-style-guide.md` — Quantitative targets, replacement tables
+- 📖 `.copilot/context/01.00-writing/10.60-validation-criteria.md` — Quality thresholds, freshness scoring
 
-**Validation prompts:** `.github/prompts/01.00-article-writing/`
-
+**Validation prompts:** `.github/prompts/01.00-writing/`
 <!--
 instruction_metadata:
-  version: "1.5.0"
-  last_updated: "2026-06-12"
+  document_id: "48f98b93-cbb4-4418-a3f1-faea4b910ae0"
 -->

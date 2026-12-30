@@ -1,21 +1,33 @@
 ﻿<#
 .SYNOPSIS
-    PE tool alignment checker — verifies plan-mode agents have no write tools.
+    PE tool alignment checker — verifies agent and prompt tool portability and mode alignment.
 
 .DESCRIPTION
-    Reads all agent files (.github/agents/**/*.agent.md) and validates that:
-    - Agents with `agent: plan` do NOT include any write/execute tools
-    - Agents with `agent: agent` include at least one write tool (warning only)
+    Reads agent and prompt files and validates that:
+    - Artifacts with `agent: plan` do NOT include write, execute, or delegation tools
+    - Artifacts with `agent: agent` include at least one action tool (warning only)
     - Tool count is within 3-7 range
+    - Tool declarations containing only host-specific ids produce a portability warning
 
     Write tools: create_file, replace_string_in_file, multi_replace_string_in_file,
                  run_in_terminal, edit_notebook_file, run_notebook_cell
+
+    Tool-set aliases are recognised case-insensitively. `edit`, `execute`, and `agent`, plus
+    namespaced tools under them, require agent mode. An alias grants a tool family, so a
+    declaration containing one meets the minimum count by itself; the maximum still applies
+    to declared entries (10.50-system-parameters.md -> Agent Boundaries).
 
 .PARAMETER WorkspaceRoot
     Root of the workspace. Defaults to 3 levels up from script location.
 
 .OUTPUTS
-    Array of PSCustomObject with: file, mode, issue, severity
+    Array of PSCustomObject with: file, artifact, mode, issue, severity
+
+.NOTES
+    Version: 1.2.0
+    Last updated: 2026-10-10
+    Change: Emit ERROR for missing or empty agent/prompt tools declarations before
+            portability, mode-alignment, and count checks.
 #>
 param(
     [string]$WorkspaceRoot
@@ -34,16 +46,29 @@ $writeTools = @(
     "run_notebook_cell"
 )
 
+# Cross-platform tool-set aliases with their compatible spellings. Platforms ignore tool names they
+# do not recognise, so agents increasingly declare these instead of one platform's tool ids.
+$actionAliases = @("edit", "multiedit", "write", "notebookedit", "execute", "shell", "bash", "powershell", "agent", "task", "runsubagent")
+$portableAliases = @("read", "search", "edit", "execute", "agent", "web")
+
+function Test-AgentModeTool {
+    param([string]$Tool)
+    if ($Tool -in $writeTools) { return $true }
+    # A namespaced tool (`edit/editFiles`) belongs to the family named by its prefix.
+    return (($Tool -split '/', 2)[0]) -in $actionAliases
+}
+
 $violations = @()
 
-function Get-AgentModeAndTools {
+function Get-ModeAndTools {
     param([string]$FilePath)
 
-    $content = Get-Content -Path $FilePath -TotalCount 40 -Encoding UTF8 -ErrorAction SilentlyContinue
+    $content = Get-Content -Path $FilePath -Encoding UTF8 -ErrorAction SilentlyContinue
     if (-not $content) { return $null }
 
     $mode = $null
     $tools = @()
+    $toolsDeclared = $false
     $inFrontmatter = $false
     $inTools = $false
 
@@ -78,9 +103,11 @@ function Get-AgentModeAndTools {
             $mode = $Matches[1].Trim("'").Trim('"')
         }
         elseif ($line -match '^tools:\s*$') {
+            $toolsDeclared = $true
             $inTools = $true
         }
-        elseif ($line -match "^tools:\s*\[(.+)\]") {
+        elseif ($line -match "^tools:\s*\[(.*)\]") {
+            $toolsDeclared = $true
             $inner = $Matches[1]
             foreach ($t in ($inner -split ',')) {
                 $t = $t.Trim().Trim("'").Trim('"')
@@ -89,44 +116,85 @@ function Get-AgentModeAndTools {
         }
     }
 
-    return @{ mode = $mode; tools = $tools }
+    return @{ mode = $mode; tools = $tools; toolsDeclared = $toolsDeclared }
 }
 
-$agentDir = Join-Path $WorkspaceRoot ".github/agents"
-if (-not (Test-Path $agentDir)) { return $violations }
+function Test-ArtifactTools {
+    param(
+        [System.IO.FileInfo]$File,
+        [string]$RelativePath,
+        [string]$ArtifactType
+    )
 
-$agentFiles = Get-ChildItem -Path $agentDir -Filter "*.agent.md" -Recurse
+    $data = Get-ModeAndTools -FilePath $File.FullName
 
-foreach ($file in $agentFiles) {
-    $rel = ".github/agents/" + ($file.FullName.Substring($agentDir.Length + 1) -replace '\\', '/')
-    $data = Get-AgentModeAndTools -FilePath $file.FullName
-
-    if (-not $data -or -not $data.mode) { continue }
+    if (-not $data -or -not $data.toolsDeclared) {
+        $script:violations += [PSCustomObject]@{
+            file     = $RelativePath
+            artifact = $ArtifactType
+            mode     = if ($data) { $data.mode } else { $null }
+            issue    = "Missing tools declaration"
+            severity = "ERROR"
+        }
+        return
+    }
 
     $mode = $data.mode
     $tools = $data.tools
 
-    # Check: plan-mode agents must NOT have write tools
-    if ($mode -eq "plan") {
-        $foundWriteTools = $tools | Where-Object { $_ -in $writeTools }
-        if ($foundWriteTools) {
-            $violations += [PSCustomObject]@{
-                file     = $rel
+    if ($tools.Count -eq 0) {
+        $script:violations += [PSCustomObject]@{
+            file     = $RelativePath
+            artifact = $ArtifactType
+            mode     = $mode
+            issue    = "Tools declaration is empty"
+            severity = "ERROR"
+        }
+        return
+    }
+
+    if (-not $mode) { return }
+
+    # A portable declaration includes at least one cross-host alias. Host-specific ids such as
+    # grep/glob may accompany an alias, but a host-only declaration can resolve to no tools elsewhere.
+    if ($tools.Count -gt 0) {
+        $declaresPortableAlias = @($tools | Where-Object {
+                $_ -notmatch '/' -and $_.ToLowerInvariant() -in $portableAliases
+            }).Count -gt 0
+        if (-not $declaresPortableAlias) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                artifact = $ArtifactType
                 mode     = $mode
-                issue    = "Plan-mode agent has write tool(s): $($foundWriteTools -join ', ')"
+                issue    = "Tool declaration uses only host-specific ids; add a cross-host alias (read, search, edit, execute, agent, or web)"
+                severity = "WARN"
+            }
+        }
+    }
+
+    # Check: plan mode must not write, execute, or delegate.
+    if ($mode -eq "plan") {
+        $foundActionTools = $tools | Where-Object { Test-AgentModeTool $_ }
+        if ($foundActionTools) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                artifact = $ArtifactType
+                mode     = $mode
+                issue    = "Plan-mode $ArtifactType has agent-mode tool(s): $($foundActionTools -join ', ')"
                 severity = "ERROR"
             }
         }
     }
 
-    # Check: agent-mode should have at least one write tool (warning)
+    # Check: agent mode should have at least one write, execute, or delegation tool (warning).
     if ($mode -eq "agent") {
-        $foundWriteTools = $tools | Where-Object { $_ -in $writeTools }
-        if (-not $foundWriteTools -or $foundWriteTools.Count -eq 0) {
-            $violations += [PSCustomObject]@{
-                file     = $rel
+        $foundActionTools = $tools | Where-Object { Test-AgentModeTool $_ }
+        if (-not $foundActionTools -or $foundActionTools.Count -eq 0) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                artifact = $ArtifactType
                 mode     = $mode
-                issue    = "Agent-mode agent has no write tools — consider using plan mode instead"
+                issue    = "Agent-mode $ArtifactType has no write, execute, or delegation tools — consider using plan mode instead"
                 severity = "WARN"
             }
         }
@@ -134,23 +202,45 @@ foreach ($file in $agentFiles) {
 
     # Check: tool count within 3-7 range
     if ($tools.Count -gt 0) {
-        if ($tools.Count -lt 3) {
-            $violations += [PSCustomObject]@{
-                file     = $rel
+        $declaresAlias = @($tools | Where-Object {
+                $_ -notmatch '/' -and $_.ToLowerInvariant() -in $portableAliases
+            }).Count -gt 0
+        if ($tools.Count -lt 3 -and -not $declaresAlias) {
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                artifact = $ArtifactType
                 mode     = $mode
                 issue    = "Tool count ($($tools.Count)) below minimum of 3"
                 severity = "WARN"
             }
         }
         elseif ($tools.Count -gt 7) {
-            $violations += [PSCustomObject]@{
-                file     = $rel
+            $script:violations += [PSCustomObject]@{
+                file     = $RelativePath
+                artifact = $ArtifactType
                 mode     = $mode
                 issue    = "Tool count ($($tools.Count)) exceeds maximum of 7"
                 severity = "ERROR"
             }
         }
     }
+}
+
+$scanSets = @(
+    @{ Directory = ".github/agents"; Filter = "*.agent.md"; Type = "agent" }
+    @{ Directory = ".github/prompts"; Filter = "*.prompt.md"; Type = "prompt" }
+)
+
+foreach ($scanSet in $scanSets) {
+    $artifactDir = Join-Path $WorkspaceRoot $scanSet.Directory
+    if (-not (Test-Path $artifactDir)) { continue }
+
+    Get-ChildItem -Path $artifactDir -Filter $scanSet.Filter -Recurse |
+        Where-Object { $_.FullName -notmatch '[/\\]old[/\\]' } |
+        ForEach-Object {
+            $relativePath = $scanSet.Directory + "/" + ($_.FullName.Substring($artifactDir.Length + 1) -replace '\\', '/')
+            Test-ArtifactTools -File $_ -RelativePath $relativePath -ArtifactType $scanSet.Type
+        }
 }
 
 return $violations

@@ -1,122 +1,77 @@
 ---
-description: Rules for creating and processing plan files — naming, readiness pre-write gate, lifecycle (draft/actionable/in-progress/done), actionability gate, park lot plus open-decisions/discovery, and on-create/on-save/on-ask triggering
+description: Rules for executor-bound plan execution, budgets and closure
 applyTo: '**/*.plan.md'
+version: "1.35.0"
+last_updated: "2026-12-20"
+document_id: "c5dcff65-8583-4bad-8d56-8efcf40a01ae"
 domain: "prompt-engineering"
-goal: "Ensure plans are goal-driven, actionable, scope-disciplined, and validated before execution"
-rationales:
-  - "Plans without a clear, request-aligned goal and resolved unknowns produce misaligned or ambiguous work"
-  - "An explicit lifecycle prevents draft plans from being executed by accident"
-  - "A park lot and open-decisions list prevent surfaced edge cases and unknowns from silently inflating or stalling the active list"
-  - "The filename is the trigger: a plan not named `*.plan.md` never loads these rules, so it is unvalidated by construction"
+goal: "Govern persistent-plan execution through closure"
+scope:
+  covers:
+    - "Persistent-plan readiness, execution and closure"
+  excludes:
+    - "Transient agent-internal todo lists"
+    - "Plan status-marker format, owned by plan-marking.instructions.md"
+boundaries:
+  - "MUST preserve plan lifecycle and closure gates"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
-  - ".copilot/context/00.00-prompt-engineering/05.11-plan-authoring-discipline.md"
+  - ".copilot/context/"
 ---
 
 # Plan Execution Rules
 
 ## Purpose
 
-Rules for **creating** plan files (structure/content) and **processing** them (pre-execution validation and execution discipline).
+Govern execution; `plan-marking.instructions.md` owns format.
 
-## Scope
+## Plan Contract
 
-These rules apply ONLY to plans **explicitly triggered by the interactive user** ("execute this plan", "process these steps", or invoking a plan file directly).
+- MUST follow `10.30-plan-authoring-discipline.md`, `10.80-work-item-north-star-contract.md` and `10.50-run-input-decision-policy.md`.
+- Apply 📖 `10.40-plan-blocker-prevention-and-resolution.md` before intake and throughout.
+- *Verify/confirm/check/assess* MUST have a negative branch or Discovery gate.
 
-They MUST NOT apply to agent-internal todo lists, plans generated/executed autonomously inside prompt workflows, or lightweight task tracking — the agent already controls alignment there, so the gate would only add overhead.
+## Executor and Dependency Rules
 
-## Plan File Naming (CRITICAL — self-enforcing)
+- Declare executor and session setup per [plan authoring](../../.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md); use [session design](../../.copilot/context/04.00-planning/10.40-plan-session-design.md) for placement and ordering. Only the declared executor runs; never nest orchestrators (Session 0-launched chats are sessions). Pasted text doesn't prove routing.
+- Delegate declared units only at bound tiers. Verify routing per [execution tracking](../../.copilot/context/04.00-planning/10.70-work-item-execution-tracking.md); hold mismatches, unauthorized `auto` or unbound model/context unless overridden by owner. Reuse scoped decisions; ask once only for missing authority. Never infer unavailable fields.
+- Follow the start template and tracking contract; read only named inputs (ranges for large files, never whole registers) and resume from recorded state after compaction. Declare prerequisites and disjoint writes; obey `plan_concurrency_lanes` and whole-plan ordering, including acceptance and closure.
+- Account for prior measured, estimated or unavailable AIU before the next-step helper. Apply `session_controls`, reconcile named-path deltas by reread and merge, follow run-health triggers, and never retry unchanged input or delegate metadata discovery.
+- Narrate each row's result and next work. Keep Readiness valid; report blockers with the [blocker template](../../.github/templates/03.00-decisions/10.10-plan-blocker-report.template.md). On pause, keep completed marks and reusable proof; give pending rows a reason and resume condition. Safety and approval gates bind; planning never authorizes checks.
+- End with cost/variance, done/total, next rows and decisions.
 
-The filename **is** the enforcement trigger. This file loads only for `**/*.plan.md`, so a plan saved under any other name silently escapes every rule below — it is unvalidated by construction, and nothing reports the omission.
+## Session roles
 
-- **[C1]** MUST name every plan `<NN>-<kebab-name>.plan.md` — e.g. `01-robustness-fixes.plan.md`
-- **[C1]** MUST decide the name at creation time, BEFORE writing the file — renaming afterwards means the body was authored without these rules loaded, so the Actionability Gate MUST then be re-run against the renamed file
-- **[C1]** MUST place the plan in the work-item folder it belongs to (`src/docs/90.00-issues/<YYYYMM>/<work-item>/`), not at a content root
-- NEVER name a plan `overview.md`, `notes.md`, or any name lacking the `.plan.md` suffix — if a document declares `status: draft | actionable | in-progress | done`, it is a plan and MUST carry the suffix
+- Session 0 owns coordinator checks, dispatch, steering, replanning, owner questions, acceptance, closure and lifecycle; it alone updates plan state, running the [coordinator loop](../../.copilot/context/04.00-planning/10.45-coordinated-session-loop.md) to closure.
+- A processing session follows only its frozen brief and named inputs. It MUST NOT open the plan, do coordinator work, edit plan state, replan, prompt the owner or message a session. It writes assigned outputs and its beacon and continues independent units.
+- Delegates do assigned mechanical work, never steering or replanning. [Plan marking](./plan-marking.instructions.md) and execution tracking own status/history formats.
 
-## Plan Creation Rules
+## Standalone execution
 
-- MUST define a clear **goal/scope** and **motivation** before listing steps
-- MUST declare `status:` in frontmatter, taking one of `draft | actionable | in-progress | done`
-- MUST ensure the plan's `goal:` restates and matches the user's actual request — any narrowing explicit, not silent
-- MUST ensure every step is specific, actionable, and unambiguous, and directly contributes to that goal
-- NEVER include steps that are vague, aspirational, or lack clear completion criteria
-- MUST reach readiness (§ Plan Readiness) BEFORE writing the actionable body — writing is the last step, not the first
+- One executor: intake, preflight and overlap once; no board/next-step/handoff loops; read once unless compacted; batch edits at start, checkpoints and end with one history entry; cost, closure and signals once at close.
+- Both topologies MUST apply 📖 `10.60-plan-run-health-and-recovery.md` to variance. Preserve proof; never exit solely on forecast misses.
 
-## Plan Readiness (pre-write gate)
+## Readiness and Lifecycle
 
-Writing the actionable body is the LAST step. First, MUST resolve every **blocking unknown** (any ambiguity, missing fact, or undecided option that would make a step a guess) via the **resolution ladder**, in order: (1) **resolve from evidence** (read-only investigation); (2) **ask the user** — any decision/preference/intent evidence cannot settle; batch; NEVER guess; (3) **bound as § Discovery** with a defined negative branch (`if absent → do X`), ONLY for facts undecidable until execution. An unknown unresolved by (1)–(3) is a STOP: the body MUST NOT be written; the plan stays `draft` (goal + § Open decisions + § Discovery only). 📖 Detail + rationale: `05.11-plan-authoring-discipline.md`.
+- Before `actionable`, pass authoring gates and lint. Set `in-progress` after intake and before step 1; reach `done` only after work, acceptance, docs closure and signals pass.
+- `draft` MUST NOT contain executed work. `done`/`superseded` are historical; successors own later/replaced work; `superseded` MUST name `superseded_by`. Set `documentation_status` before work; `pending`/`blocked` bars `done`.
 
-## Plan Lifecycle
+## Execution, Reconciliation, and Refresh
 
-Four states; every transition is gated. 📖 Full semantics: `05.11-plan-authoring-discipline.md`.
+- Before execution/resumption, reconcile target drift via [blocker guidance](../../.copilot/context/03.00-decisions/10.40-plan-blocker-prevention-and-resolution.md); reuse proof, retain compatible edits, and gate unsafe rows. Rank ready rows by [expiring inputs](../../.copilot/context/03.00-decisions/10.60-plan-run-health-and-recovery.md#expiring-inputs) in both topologies; release successors only on accepted predecessor receipts. Use [execution tracking](../../.copilot/context/04.00-planning/10.70-work-item-execution-tracking.md) for output manifests and commit evidence; blocker guidance owns commit/stage/push rules.
+- Classify unplanned work under the run-input decision policy. Within-contract amendments preserve marks and rerun affected checks; owner-approved same-goal changes extend this plan; ambiguity gates affected rows; goal replacement needs a successor.
+- Refresh MUST run `00.30-update-work-item.prompt.md`, revalidate intent first, preserve request/history/completed work and NEVER rewrite `done`.
 
-- `draft` — readiness loop; holds goal + § Open decisions + § Discovery only, **no actionable body** → `actionable` (after the gate passes)
-- `actionable` — gate passed, body written, ready but not started → `in-progress` (first executed step) or back to `draft` (a gate condition regresses)
-- `in-progress` — ≥1 item executed and marked done → `done`
-- `done` — all active items complete + exit criteria met; terminal (more work needs a new plan)
+## Closure
 
-- A `draft` plan MUST NOT have items executed; the actionable body MUST NOT be written while `draft` — authored only at the `draft`→`actionable` transition once the gate passes
-- A `done` plan MUST NOT gain or lose items — surface follow-ups via a sibling plan
-- `status:` MUST be updated before the corresponding work begins
-
-## Actionability Gate (MANDATORY)
-
-Run BEFORE writing the body and again at the `draft`→`actionable` transition. ALWAYS run all eight (📖 per-check rationale: `05.11-plan-authoring-discipline.md`):
-
-1. **Goal alignment** — goal restates the user's request; narrowing explicit
-2. **Goal reachability** — ordered steps reach the goal; no gap or undocumented work
-3. **Execution determinism** — each step has exactly one reasonable execution
-4. **Clarity & actionability** — verify/confirm/check/assess are NOT actionable unless they carry a defined negative branch or live in § Discovery
-5. **Unknown resolution** — every blocking unknown resolved (evidence/ask/discovery); none guessed
-6. **Scope discipline** — no item exceeds the verbatim trigger; expansions → § Park lot; divergent items → the work item's signals page
-7. **Coverage promise** — every in-scope goal item names a downstream landing (path, sibling-plan id, or `vision-only`)
-8. **Principle impact** *(vision-amendment plans only)* — every item tagged per `vision-amendment.instructions.md`
-
-On any failure: **resolve FIRST** (evidence → ask user), keep `status: draft`, re-run. NEVER write a body or execute a plan that has not passed.
-
-## Park Lot
-
-Plans MUST contain a § Park lot section (may be empty) for edge cases surfaced during authoring or execution that are out of scope for the current plan.
-
-- § Park lot MUST hold only items that were **in-domain for this goal and deliberately excluded**. An item that was never in scope is a **signal** and MUST be routed to the work item's signals page (`<NN>-signals.md` or `<NN>-other-signals.md`), NEVER parked — the park lot is a coverage guarantee, and mixing in items that were never in scope destroys it. 📖 `.github/skills/signal-capture/SKILL.md`
-- Items in § Park lot MUST NOT be executed as part of the current plan
-- Each parked item MUST carry a one-line disposition: `→ <sibling-plan-id>.md` (will spawn a new plan), `→ defer` (revisit later, no commitment), or `→ closed: <reason>` (intentionally not pursued)
-- Migrating an item from § Park lot into the active goal list MUST drop the plan back to `status: draft` and re-run the Actionability Gate
-
-## Open Decisions and Discovery
-
-- Plans MUST contain a § Open decisions section (may be empty) for IN-SCOPE unresolved decisions awaiting evidence or a user answer (distinct from § Park lot = out-of-scope). Each MUST name what resolves it and which steps it gates
-- Plans MAY contain a § Discovery section for items undecidable until execution; each MUST carry a defined negative branch
-- Any open decision keeps the plan `draft`; closing all is a Gate precondition
-
-## Trigger
-
-Auto-loaded for `*plan*`. The gate runs: **on create** (blocking precondition before the body is authored — primary enforcement); **on save** (evaluates current state, reports failures inline); **on ask** (runs first when a user asks to execute a plan, regardless of declared status). It does NOT auto-promote `draft`→`actionable` — promotion is an explicit author action.
-
-## Execution Discipline
-
-- MUST validate alignment and actionability BEFORE starting execution — NEVER skip it to "save time"
-- MUST mark each step done immediately after finishing it
-- MUST NOT execute steps that cannot be verified against the goal; flag and resolve blockers rather than proceeding with uncertainty
-- MUST route edge cases surfaced mid-execution to § Park lot, not the active list
-
-## Completion Marking
-
-Format rules (suffix notation, classification, consistency) live in `plan-marking.instructions.md` (co-loaded for `*plan*`). 📖 Authority: `.github/instructions/plan-marking.instructions.md`.
-
-Point-of-action essentials: suffix `Task text. (✅ done)` — NEVER `[x]` or `[ ]`; mark section headings (classify Action/Analysis/Proposal first); goal statements, informational tables, and structural headings get NO suffix.
+- Apply `plan-marking.instructions.md`. After validation, run `work-item-documentation-closure/SKILL.md`, including dependent-plan dispositions, and record `updated`/evidenced `no-impact`; then run `signal-capture/SKILL.md` and land all signals before `done`.
 
 ## References
 
-- **📘** `.copilot/context/00.00-prompt-engineering/05.11-plan-authoring-discipline.md` — readiness/lifecycle/gate elaboration + rationale (this file holds the terse MUSTs)
-- **📘** `.github/instructions/plan-marking.instructions.md` — marking format + identifier-readability authority
-- **📘** `.github/instructions/vision-amendment.instructions.md` — per-item tagging for Gate check #8 (matches `*vision*plan*.md`)
-- **📘** `.github/instructions/vision-frontmatter.instructions.md` — declares the `principles:` block for Gate check #8
-- **📘** `.github/skills/signal-capture/SKILL.md` — the signals page that receives divergent items barred from § Park lot
-
-<!--
-instruction_metadata:
-  version: "1.6.0"
-  last_updated: "2026-08-18"
--->
+- **📖** `.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md`
+- **📖** `.copilot/context/04.00-planning/10.80-work-item-north-star-contract.md`
+- **📖** `.copilot/context/03.00-decisions/10.40-plan-blocker-prevention-and-resolution.md`
+- **📖** `.github/templates/03.00-decisions/10.10-plan-blocker-report.template.md`
+- **📖** `.github/instructions/plan-marking.instructions.md`
+- **📖** `.github/prompts/04.00-planning/00.30-update-work-item.prompt.md`
+- **📖** `.github/skills/signal-capture/SKILL.md`
+- **📖** `.github/skills/work-item-documentation-closure/SKILL.md`

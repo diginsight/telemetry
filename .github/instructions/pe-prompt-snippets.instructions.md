@@ -7,7 +7,7 @@ rationales:
   - "Snippets are not auto-injected or indexed as commands, so they must be self-contained"
   - "Duplication between snippets and other artifacts wastes token budget"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
 # Prompt-Snippet Rules
@@ -28,7 +28,7 @@ Prompt snippets are **reusable Markdown fragments** included on-demand via `#fil
 **MEDIUM** — fix when convenient:
 - **[M6]** Naming: kebab-case `{purpose}.md`
 
-**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 ## Rules
 
@@ -56,11 +56,13 @@ Prompt snippets are **reusable Markdown fragments** included on-demand via `#fil
 
 ## References
 
-- **📖** Context engineering: see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖** File type decisions: see `file-type-guide` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+- **📖** [Guidance structure contract](../../.copilot/context/STRUCTURE-README.md)
+- **📖** [Artifact operations contract](../../.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md)
+- **📖** Context engineering: see `validation-rules` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
+- **📖** File type decisions: see `file-type-guide` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 <!--
 instruction_metadata:
-  version: "1.5.0"
-  last_updated: "2026-06-06"
+  version: "1.5.1"
+  last_updated: "2026-11-04"
 -->

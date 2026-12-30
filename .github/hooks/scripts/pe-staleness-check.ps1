@@ -15,7 +15,7 @@
     - Template file staleness: 90 days since last_updated (from bottom template_metadata)
     - Token budget violations: context files > 375 lines, instruction files > 220 lines,
       agent files > 375 lines, simple prompts > 220 lines, orchestrator prompts > 375 lines,
-      meta prompts > 450 lines (three-tier model from 01.06-system-parameters.md)
+      meta prompts > 450 lines (three-tier model from 10.50-system-parameters.md)
     - Meta-review overdue: 30 days since last review log update
 #>
 
@@ -97,7 +97,7 @@ if ($contextDir -and (Test-Path $contextDir)) {
 # --- Token budget checks (lines → approximate tokens at 6.67 tokens/line) ---
 $budgetViolations = @()
 
-# Budget thresholds: artifact type → max lines (from 01.06-system-parameters.md)
+# Budget thresholds: artifact type → max lines (from 10.50-system-parameters.md)
 $budgets = @{
     "context"             = 375   # 2,500 tokens
     "instruction"         = 220   # 1,500 tokens
@@ -195,8 +195,17 @@ if (Test-Path $promptDir) {
 }
 
 # --- Check meta-review log ---
-$metaReviewLog = Join-Path (Join-Path (Join-Path (Join-Path (Join-Path $PSScriptRoot "..") "..") "..") (Join-Path ".copilot" "context")) (Join-Path "00.00-prompt-engineering" "05.04-meta-review-log.md")
-$metaReviewLog = if (Test-Path $metaReviewLog) { (Resolve-Path $metaReviewLog).Path } else { $null }
+$metaReviewLog = $null
+$ownerPath = Join-Path $workspaceRoot 'AGENTS.md'
+if (-not (Test-Path -LiteralPath $ownerPath)) { $ownerPath = Join-Path $workspaceRoot '.github\copilot-instructions.md' }
+if (Test-Path -LiteralPath $ownerPath) {
+    $ownerText = [System.IO.File]::ReadAllText($ownerPath)
+    $owners = [regex]::Matches($ownerText, '(?mi)^\|\s*\*{0,2}PE review log\*{0,2}\s*\|\s*`([^`]+)`')
+    if ($owners.Count -eq 1) {
+        $candidate = Join-Path $workspaceRoot $owners[0].Groups[1].Value
+        if (Test-Path -LiteralPath $candidate) { $metaReviewLog = $candidate }
+    }
+}
 
 # --- Check template file staleness (bottom HTML comment metadata) ---
 $staleTemplates = @()
@@ -262,7 +271,7 @@ if ($metaReviewLog) {
     }
 }
 else {
-    $warnings += "Meta-review log not found at .copilot/context/00.00-prompt-engineering/05.04-meta-review-log.md. Consider creating it to track review history."
+    $warnings += "PE review log role is missing, ambiguous, or points to an absent file; staleness proof did not run."
 }
 
 # --- Build system message ---

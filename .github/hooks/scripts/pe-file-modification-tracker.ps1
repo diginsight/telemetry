@@ -124,7 +124,7 @@ try {
             # Dependency map reminder for new PE artifact creation
             if ($toolName -eq "create_file") {
                 $fileName = Split-Path $filePath -Leaf
-                $messages += "DEPENDENCY MAP REMINDER: New $artifactType ``$fileName`` created. Update ``.copilot/context/00.00-prompt-engineering/05.01-artifact-dependency-map.md`` to include this artifact with its references and consumers."
+                $messages += "DEPENDENCY MAP REMINDER: New $artifactType ``$fileName`` created. Update ``.copilot/context/09.00-artifact-engineering/30.20-artifact-dependency-map.md`` to include this artifact with its references and consumers."
             }
 
             if ($messages.Count -gt 0) {

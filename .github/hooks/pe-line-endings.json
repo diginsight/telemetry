@@ -1,0 +1,14 @@
+{
+    "hooks": {
+        "Stop": [
+            {
+                "type": "command",
+                "command": "pwsh -NoProfile -File .github/hooks/scripts/pe-check-line-endings.ps1 -Fix -Incremental -AsHookResponse",
+                "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/scripts/pe-check-line-endings.ps1 -Fix -Incremental -AsHookResponse",
+                "linux": "pwsh -NoProfile -File .github/hooks/scripts/pe-check-line-endings.ps1 -Fix -Incremental -Eol Lf -AsHookResponse",
+                "osx": "pwsh -NoProfile -File .github/hooks/scripts/pe-check-line-endings.ps1 -Fix -Incremental -Eol Lf -AsHookResponse",
+                "timeout": 10
+            }
+        ]
+    }
+}

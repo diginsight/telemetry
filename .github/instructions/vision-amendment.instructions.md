@@ -8,8 +8,18 @@ rationales:
   - "Per-item tagging makes scope expansion auditable — reviewers spot `[scope-expansion]` in the active goal list before it lands"
   - "Principle impact tagging closes the loop with vision-frontmatter.instructions.md — every change carries an attestation against the named principles"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
+
+> ## Applicability
+>
+> One of three files — `use-case-documents`, `vision-amendment` and `vision-frontmatter` — that together govern a vision and use-case practice. It loads only where its `applyTo` (`**/*vision*plan*.md`) matches a file. Where nothing
+> matches, it is **dormant**: it governs nothing, and MUST NOT be cited as evidence that the practice
+> is followed — an instruction file that governs nothing is indistinguishable, from the outside, from
+> one whose rules are obeyed.
+>
+> Kept because the discipline is sound. It starts governing the moment the first matching file exists — no edit required.
+
 
 # Vision Amendment Plan Rules
 
@@ -74,7 +84,9 @@ Every `[in-scope]` row MUST name a downstream landing:
 
 ## Worked Example
 
-The canonical reference is [01-vision-usecase-plan-rules-plan.md](../../src/docs/90.00-issues/202605/20260525.03-staleness-review/05-vision-usecase-plan-rules/01-vision-usecase-plan-rules-plan.md). Every row in its § Goal table is shaped to this rule; the § Park lot demonstrates the quarantine pattern.
+A canonical worked example is a plan whose § Goal table shapes every row to this rule and whose
+§ Park lot demonstrates the quarantine pattern. Where this repository has one, it lives under the
+work-item root declared in `AGENTS.md` § *Where knowledge lives*.
 
 ## Quality Checklist
 
@@ -91,11 +103,10 @@ The canonical reference is [01-vision-usecase-plan-rules-plan.md](../../src/docs
 
 - **📘** `.github/instructions/vision-frontmatter.instructions.md` — declares the `principles:` block this file audits against
 - **📘** `.github/instructions/plan-execution.instructions.md` — defines the actionability gate that enforces these rules
-- **📒** `src/docs/90.00-issues/202605/20260525.03-staleness-review/05-vision-usecase-plan-rules/01-overview.md` — sub-issue analysis that motivated this rule
-- **📒** `src/docs/90.00-issues/202605/20260525.03-staleness-review/05-vision-usecase-plan-rules/01-vision-usecase-plan-rules-plan.md` — worked example
 
 <!--
 instruction_metadata:
-  version: "1.0.1"
-  last_updated: "2026-08-16"
+  version: "1.0.3"
+  last_updated: "2026-10-26"
+  document_id: "ebde7240-1de0-495d-9c56-67d33fd61bc2"
 -->

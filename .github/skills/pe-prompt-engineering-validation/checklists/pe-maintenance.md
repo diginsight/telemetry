@@ -46,7 +46,7 @@ Step-by-step guide for running periodic reviews of the prompt engineering artifa
     - Changed a prompt: `/pe-meta-review --mode plan --scope prompts --dim references`
 
 - [ ] **3. Verify dependency map** is current:
-  - New artifact? → Must be in the `dependency-tracking` file (see 00.00-context-structure-index.md → Functional Categories)
+  - New artifact? → Must be in the `dependency-tracking` file (see .copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
   - Deleted artifact? → Must be removed from map
   - Changed references? → Map must reflect new refs
 
@@ -83,10 +83,10 @@ Step-by-step guide for running periodic reviews of the prompt engineering artifa
 | Scope | Location scanned | File count (typical) |
 |---|---|---|
 | `all` | Everything below | ~50 |
-| `context` | `.copilot/context/00.00-prompt-engineering/` | 18 |
+| `context` | `.copilot/context/` | 18 |
 | `instructions` | `.github/instructions/` | 4–6 |
-| `agents` | `.github/agents/00.00-prompt-engineering/` | 12 |
-| `prompts` | `.github/prompts/00.00-prompt-engineering/` | 11 |
+| `agents` | `.github/agents/09.10-artifact-engineering/`, `.github/agents/09.90-artifact-engineering-meta/` | Enumerate at review time |
+| `prompts` | `.github/prompts/09.10-artifact-engineering/`, `.github/prompts/09.90-artifact-engineering-meta/` | Enumerate at review time |
 | `skills` | `.github/skills/` | 2–3 |
 
 ## Review History

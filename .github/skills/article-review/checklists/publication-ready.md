@@ -55,7 +55,7 @@ description: "Required"
 
 ### Format
 
-- [ ] Format: `**[Title](url)** \`[📘 Type]\``
+- [ ] Format: `**[Title]&#40;url&#41;** \`[📘 Type]\``
 - [ ] Description follows each reference (2-4 sentences)
 - [ ] Links tested and working
 - [ ] Grouped by category (Official, Community, Internal)

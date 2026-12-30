@@ -2,7 +2,7 @@
 name: article-review
 description: >
   Validation checklists and output templates for technical documentation
-  quality review. Used by documentation-validator agent for systematic
+  quality review. Used by 01.00-writing internal-documentation-validator agent for systematic
   article review. Also usable directly for quick manual self-checks.
   Use when reviewing markdown articles, checking reference classifications,
   or preparing content for publication.
@@ -16,9 +16,9 @@ Provide reusable validation checklists, output templates, and troubleshooting gu
 
 ## Relationship to Documentation Validator
 
-This skill provides the **validation resources** (checklists, templates, format guides). The `documentation-validator` agent is the **execution engine** that uses these resources to perform deep 7-dimension validation with active tools (`fetch_webpage`, readability scoring, series-level analysis).
+This skill provides the **validation resources** (checklists, templates, format guides). The `01.00-writing internal-documentation-validator` agent is the **execution engine** that uses these resources to perform deep 7-dimension validation with active tools (`fetch_webpage`, readability scoring, series-level analysis).
 
-| Concern | This skill | documentation-validator agent |
+| Concern | This skill | 01.00-writing internal-documentation-validator agent |
 |---------|-----------|-------------------------------|
 | **Role** | "What to check" — portable checklists and templates | "Who checks and how deep" — execution with tools and triad handoffs |
 | **Depth** | Checklist-level (pass/fail per item) | Quantitative (Flesch scores, severity-scored findings with line references) |
@@ -27,8 +27,8 @@ This skill provides the **validation resources** (checklists, templates, format 
 
 **When to use which:**
 - **Quick manual self-check** → Use this skill's checklists directly
-- **Full quality validation** → Use `@documentation-validator` (which loads this skill's resources)
-- **Orchestrated review** → Use `/documentation-review` prompt (delegates to validator agent)
+- **Full quality validation** → Use `@01.00-writing internal-documentation-validator` (which loads this skill's resources)
+- **Orchestrated review** → Use `/investigate-documentation` prompt (delegates to validator agent)
 
 ## When to Use
 
@@ -39,10 +39,10 @@ Activate this skill when:
 - **Review output format**: "What format should a review summary use?"
 
 Do NOT use this skill for:
-- Full 7-dimension quality validation (use `@documentation-validator`)
-- Grammar or readability scoring (use `@documentation-validator`)
-- Active link verification (use `@documentation-validator` with `fetch_webpage`)
-- Creating new articles (use `@documentation-builder`)
+- Full 7-dimension quality validation (use `@01.00-writing internal-documentation-validator`)
+- Grammar or readability scoring (use `@01.00-writing internal-documentation-validator`)
+- Active link verification (use `@01.00-writing internal-documentation-validator` with `fetch_webpage`)
+- Creating new articles (use `@01.00-writing documentation-builder`)
 - Code review or security auditing
 
 ## Validation Resources
@@ -79,7 +79,7 @@ Do NOT use this skill for:
 
 ## Resources
 
-- 📖 `.copilot/context/01.00-article-writing/02-validation-criteria.md` — 7 validation dimensions and thresholds
-- 📖 `.copilot/context/90.00-learning-hub/04-reference-classification.md` — Reference classification rules
-- 📖 `.copilot/context/90.00-learning-hub/02-dual-yaml-metadata.md` — Dual YAML metadata pattern
+- 📖 `.copilot/context/01.00-writing/10.60-validation-criteria.md` — 7 validation dimensions and thresholds
+- 📖 `.copilot/context/01.00-writing/10.40-reference-classification.md` — Reference classification rules
+- 📖 `.copilot/context/00.00-core/10.40-dual-yaml-metadata.md` — Dual YAML metadata pattern
 - 📖 `.github/instructions/documentation.instructions.md` — Documentation base rules

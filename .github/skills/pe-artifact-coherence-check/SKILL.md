@@ -6,6 +6,7 @@ description: >
   redundancy detection, and token budget auditing.
   Use when reviewing PE artifact coherence, detecting contradictions
   between artifacts, or auditing system-wide consistency.
+domain: "prompt-engineering"
 ---
 
 # Artifact Coherence Check Skill
@@ -30,6 +31,10 @@ Do NOT use this skill for:
 - Creating or modifying PE artifacts (use builder/updater agents)
 
 ## Quick Reference
+
+For a change review, scope the checks to changed rules, their direct consumers, and affected references. MUST follow [cost-aware validation](../../../.copilot/context/04.00-planning/10.20-adaptive-validation-patterns.md#cost-aware-validation); do not turn each save into a full ecosystem audit. An explicitly requested system audit keeps its complete coverage and independent-evidence requirements.
+
+When the change affects planning, check [validation timing](../../../.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md#validation-schedule), [execution correlation](../../../.copilot/context/04.00-planning/10.70-work-item-execution-tracking.md), and [compact intent](../../../.copilot/context/03.00-decisions/10.20-metadata-contracts.md#compact-intent-without-loss-of-meaning) across the producer-to-executor chain.
 
 ### Coherence Check Sequence
 
@@ -91,12 +96,12 @@ Verify rules don't contradict across artifact layers.
 
 | Rule | Canonical Source | Check Against |
 |---|---|---|
-| Tool alignment (plan=read-only) | `01.04-tool-composition-guide.md` | All agents, PE-validation skill |
-| Template-first (>10 lines) | `01.01-context-engineering-principles.md` (P8) | `pe-prompts.instructions.md`, `pe-agents.instructions.md` |
-| Three-tier boundaries (min items) | `01.06-system-parameters.md` | All agents |
-| Token budgets | `01.06-system-parameters.md` | All instruction files |
-| Validation caching (7-day) | `04.01-validation-caching-pattern.md` | Validation prompts |
-| Handoff `send:` strategy | `02.01-handoffs-pattern.md` | All agents with handoffs |
+| Tool alignment (plan=read-only) | `20.10-tool-composition-guide.md` | All agents, PE-validation skill |
+| Template-first (>10 lines) | `10.10-context-engineering-principles.md` (P8) | `pe-prompts.instructions.md`, `pe-agents.instructions.md` |
+| Three-tier boundaries (min items) | `10.50-system-parameters.md` | All agents |
+| Token budgets | `10.50-system-parameters.md` | All instruction files |
+| Validation caching (7-day) | `20.60-validation-caching-pattern.md` | Validation prompts |
+| Handoff `send:` strategy | `20.10-handoffs-pattern.md` | All agents with handoffs |
 
 **Contradiction detection:**
 - Same concept with different thresholds (e.g., "5 lines" vs "10 lines")
@@ -137,10 +142,10 @@ Detect duplicated content that violates single-source-of-truth principle.
 
 | Content | Canonical Source | Search Agents/Instructions For |
 |---|---|---|
-| Tool alignment rules | `01.04-tool-composition-guide.md` | "plan.*read-only", "write tools", "tool clash" |
-| Boundary pattern | `01.01-context-engineering-principles.md` | "Always Do.*Ask First.*Never Do" |
-| Template-first rules | `01.01-context-engineering-principles.md` | "10 lines", "externalize", "template-first" |
-| Reliability checksum | `02.01-handoffs-pattern.md` | "Goal Preservation", "Scope Boundaries" |
+| Tool alignment rules | `20.10-tool-composition-guide.md` | "plan.*read-only", "write tools", "tool clash" |
+| Boundary pattern | `10.10-context-engineering-principles.md` | "Always Do.*Ask First.*Never Do" |
+| Template-first rules | `10.10-context-engineering-principles.md` | "10 lines", "externalize", "template-first" |
+| Reliability checksum | `20.10-handoffs-pattern.md` | "Goal Preservation", "Scope Boundaries" |
 
 ### Workflow 5: Token Budget Audit
 
@@ -148,18 +153,18 @@ Verify all PE artifacts are within their token budgets.
 
 **Process:**
 1. Count lines for each artifact (lines × 6 ≈ tokens estimate)
-2. Compare against budgets from `01.06-system-parameters.md`
+2. Compare against budgets from `10.50-system-parameters.md`
 3. Flag files exceeding WARNING threshold
 4. Recommend split or compression for files exceeding CRITICAL threshold
 
-**📖 Budget thresholds (per-type limits, warning/critical levels):** `01.06-system-parameters.md` → Token Budgets
+**📖 Budget thresholds (per-type limits, warning/critical levels):** `10.50-system-parameters.md` → Token Budgets
 
 ### Workflow 6: Dependency Map Verification
 
 Verify the dependency map matches the actual artifact state.
 
 **Process:**
-1. Load the `dependency-tracking` file from `.copilot/context/00.00-prompt-engineering/` (see 00.00-context-structure-index.md → Functional Categories)
+1. Load the `dependency-tracking` file from `.copilot/context/` (see .copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 2. Compare listed files against actual files on disk
 3. Verify reference counts by spot-checking 3–5 high-impact entries
 4. Flag any files present on disk but missing from the map
@@ -174,7 +179,7 @@ Verify the dependency map matches the actual artifact state.
 ### Issue: Contradictory Token Budgets
 
 **Symptom**: Different budget numbers for same artifact type across files
-**Solution**: Update all references to match canonical source (`01.01-context-engineering-principles.md`)
+**Solution**: Update all references to match canonical source (`10.10-context-engineering-principles.md`)
 
 ### Issue: Orphaned Agents
 
@@ -183,12 +188,12 @@ Verify the dependency map matches the actual artifact state.
 
 ### Issue: Stale Dependency Map
 
-**Symptom**: New artifacts exist but aren't listed in the `dependency-tracking` file (see 00.00-context-structure-index.md → Functional Categories)
+**Symptom**: New artifacts exist but aren't listed in the `dependency-tracking` file (see .copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 **Solution**: Update the dependency map with new entries and reference counts
 
 ## Dimension Mapping
 
-This skill's workflows map to the 35-dimension quality framework (see [`05.07-pe-meta-dimension-catalog.md`](../../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md)):
+This skill's workflows map to the 35-dimension quality framework (see [`40.30-pe-meta-dimension-catalog.md`](../../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md)):
 
 | Workflow | Dimensions Covered |
 |---|---|
@@ -204,9 +209,15 @@ Use `--with-deps` to trace cross-artifact consistency chains.
 
 ## Resources
 
-- **📖 Dependency map:** see `dependency-tracking` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
-- **📖 Lifecycle management:** `.copilot/context/00.00-prompt-engineering/05.02-artifact-lifecycle-management.md`
-- **📖 Entry points:** `.copilot/context/00.00-prompt-engineering/05.03-pe-workflow-entry-points.md`
-- **📖 Context engineering principles:** `.copilot/context/00.00-prompt-engineering/01.01-context-engineering-principles.md`
-- **📖 Dimension catalog:** `.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md`
-- **📖 Type-specific checklists:** `.copilot/context/00.00-prompt-engineering/05.08-pe-meta-type-checklists.md`
+- **📖 Dependency map:** see `dependency-tracking` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
+- **📖 Lifecycle management:** `.copilot/context/09.00-artifact-engineering/10.40-artifact-lifecycle-management.md`
+- **📖 Entry points:** `.copilot/context/09.00-artifact-engineering/00.30-pe-workflow-entry-points.md`
+- **📖 Context engineering principles:** `.copilot/context/09.00-artifact-engineering/10.10-context-engineering-principles.md`
+- **📖 Dimension catalog:** `.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md`
+- **📖 Type-specific checklists:** `.copilot/context/09.00-artifact-engineering/40.20-pe-meta-type-checklists.md`
+
+<!--
+skill_metadata:
+  version: "1.0.0"
+  last_updated: "2026-09-26"
+-->

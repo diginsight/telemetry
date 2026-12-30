@@ -1,8 +1,8 @@
 ---
 description: Required structure for use-case documents and their folder overview files — canonical header fields, priority taxonomy, vision anchor, default breadth, related-use-cases linkage, dimension-catalog anchor, dimensions-covered matrix
 applyTo: '**/*usecases/**/*.md'
-version: "1.2.1"
-last_updated: "2026-06-06"
+version: "1.2.4"
+last_updated: "2026-10-26"
 domain: "prompt-engineering"
 goal: "Ensure every use-case document AND every folder overview carries the metadata needed for prioritization, coverage audits, and vision-traceability against the canonical dimension catalog"
 rationales:
@@ -12,9 +12,19 @@ rationales:
   - "Folder READMEs are the navigational entry point — they MUST anchor to the dimension catalog and publish a dimensions-covered matrix so 'every dimension covered by ≥1 use case' is mechanically verifiable"
   - "`usecase-index.json` is the machine-readable coverage object — it MUST carry a `dimensions_covered` field per entry so an audit script can aggregate coverage without parsing 30+ markdown bodies"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
-  - ".copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md"
+  - ".copilot/context/"
+  - ".copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md"
 ---
+
+> ## Applicability
+>
+> One of three files — `use-case-documents`, `vision-amendment` and `vision-frontmatter` — that together govern a vision and use-case practice. It loads only where its `applyTo` (`**/*usecases/**/*.md`) matches a file. Where nothing
+> matches, it is **dormant**: it governs nothing, and MUST NOT be cited as evidence that the practice
+> is followed — an instruction file that governs nothing is indistinguishable, from the outside, from
+> one whose rules are obeyed.
+>
+> Kept rather than deleted because the rules are sound and re-deriving them costs more than carrying them. It starts governing the moment the first matching file exists — no edit required.
+
 
 # Use-Case Document Rules
 
@@ -72,7 +82,7 @@ Every use-case document MUST contain, in this order:
 1. `## 🎯 Purpose` — one paragraph stating the user-visible behavior being verified or realized
 2. `## ⚙️ Invocation` *(or `## ⚙️ Goal` for non-command use cases)* — the entry-point command(s) or the operational context
 3. `## 🔬 Behavior` — numbered list of observable steps
-4. `## 📐 Dimensions covered` — explicit list of dimension ids this use case exercises, in canonical `D#-readable-id` form (see [dimension catalog](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md))
+4. `## 📐 Dimensions covered` — explicit list of dimension ids this use case exercises, in canonical `D#-readable-id` form (see [dimension catalog](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md))
 5. `## 🔗 Related use cases` — links to peer use cases that share dimensions, depend on, or contrast with this one
 
 Optional sections (use as relevant): `## 🚦 Reliability analysis`, `## 💰 Cost & efficiency`, `## ⚠️ Risks`, `## 📜 References`.
@@ -88,7 +98,7 @@ Optional sections (use as relevant): `## 🚦 Reliability analysis`, `## 💰 Co
 - The order-in-group in the filename MUST match the `Order in group` field value
 - `Vision anchor` MUST resolve to either a declared principle id, a rationale id, or an existing section name in the target vision
 - Required sections MUST be present in the specified order; optional sections MAY appear anywhere after the required set
-- `## 📐 Dimensions covered` entries MUST use the canonical `D#-readable-id` form per [05.07-pe-meta-dimension-catalog.md](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md). Bare `D#` is forbidden in this section.
+- `## 📐 Dimensions covered` entries MUST use the canonical `D#-readable-id` form per [40.30-pe-meta-dimension-catalog.md](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md). Bare `D#` is forbidden in this section.
 - `## 🔗 Related use cases` MUST list at least one peer; for a single isolated use case, list `_(none — first of its kind)_`
 - A use-case document MUST NOT contain TODO markers or scope-expansion items — surface those in the relevant plan's § Park lot instead
 - Renaming a use case (changing priority, order, or slug) MUST update the filename, the H1, and the header blockquote together
@@ -97,7 +107,7 @@ Optional sections (use as relevant): `## 🚦 Reliability analysis`, `## 💰 Co
 
 Every folder containing use-case documents (e.g. `01-freshness/`, `05-reliability/`) MUST contain an overview file named `00-overview.md` with:
 
-1. **Dimension catalog anchor.** A `## 📚 Dimension catalog` section (or equivalent inline reference) linking to [05.07-pe-meta-dimension-catalog.md](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md) and stating that it is the authoritative definition of every `D#-readable-id` dimension and every `--dim` group referenced in the overview.
+1. **Dimension catalog anchor.** A `## 📚 Dimension catalog` section (or equivalent inline reference) linking to [40.30-pe-meta-dimension-catalog.md](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md) and stating that it is the authoritative definition of every `D#-readable-id` dimension and every `--dim` group referenced in the overview.
 2. **Dimensions covered matrix.** A `## 📐 Dimensions covered` section listing every dimension exercised by at least one use case in the folder, in canonical `D#-readable-id` form, with the realizing use case(s) per row.
 3. **Primary `--dim` group.** A statement (in prose or table) of the `--dim` group(s) the folder's use cases primarily invoke, with a link to the catalog's *§ Dimension groups (shortcuts)*.
 
@@ -117,7 +127,7 @@ The top-level use-case-set overview (sibling of folder overviews) MUST anchor to
 
 - **The canonical use-case filename is `p<priority>-<order>-<slug>-usecase.md`.** Rationale: the `-usecase` suffix lets a future instruction file target use-case bodies specifically (via `applyTo: '**/*-usecase.md'`) while a separate rule set targets folder overviews (`applyTo: '**/*usecases/**/00-overview.md'`). Without the suffix the only available glob — `**/*usecases/**/*.md` — bundles both file classes under one rule set, which has already caused friction. (Supersedes the v1.1.0 decision in this file that rejected `-usecase.md`; the prior rationale weighed only intra-folder uniqueness and missed the cross-folder `applyTo` targeting use case.)
 - **The canonical folder-overview filename is `00-overview.md`** (not `README.md`). The `00-` numeric prefix sorts before all `pN-NN-…` files in both case-sensitive and case-insensitive listings, and the explicit `-overview` part is a stable `applyTo` target. GitHub's auto-rendered README behavior is sacrificed deliberately for these two properties.
-- **Dimension references in use-case bodies and folder overviews use the canonical `D#-readable-id` form**, not bare `D#`, per [01-dimids-rename-plan.md](../../src/docs/90.00-issues/202606/20260601.02-dim-readable-ids/01-dimids-rename-plan.md).
+- **Dimension references in use-case bodies and folder overviews use the canonical `D#-readable-id` form**, not bare `D#`, per `documentation.instructions.md` § *Readable Identifiers*.
 
 ## Quality Checklist
 
@@ -135,7 +145,7 @@ The top-level use-case-set overview (sibling of folder overviews) MUST anchor to
 
 ### Folder overview (`00-overview.md`)
 - [ ] Filename is exactly `00-overview.md` (not `README.md`)
-- [ ] Anchors to [05.07-pe-meta-dimension-catalog.md](../../.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md)
+- [ ] Anchors to [40.30-pe-meta-dimension-catalog.md](../../.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md)
 - [ ] Contains a `## 📐 Dimensions covered` matrix mapping `D#-readable-id` rows to realizing use case(s)
 - [ ] States the primary `--dim` group(s) invoked by the folder
 - [ ] Does NOT duplicate catalog group definitions inline
@@ -147,10 +157,13 @@ The top-level use-case-set overview (sibling of folder overviews) MUST anchor to
 
 ## References
 
-- **📒** `.copilot/context/00.00-prompt-engineering/05.07-pe-meta-dimension-catalog.md` — authoritative dimension catalog (35 dimensions, 12 `--dim` groups) anchored by every folder README
-- **📒** `06.00-idea/self-updating-prompt-engineering/20260503.02-vision-pe-meta-usecases/05-reliability/p0-01-process-reproducibility-usecase.md` — canonical example
-- **📒** `06.00-idea/self-updating-prompt-engineering/20260503.02-vision-pe-meta-usecases/05-reliability/p0-04-domain-coherent-batching-usecase.md` — example with full optional-field set
+- **📒** [p0-01-process-reproducibility-usecase](https://learn-testmc-app-itn-01.azurewebsites.net/06.00-idea/05.01-self-updating-prompt-engineering/20260503.02-vision-pe-meta-usecases/05-reliability/p0-01-process-reproducibility-usecase) — canonical example (published)
+- **📒** [p0-04-domain-coherent-batching-usecase](https://learn-testmc-app-itn-01.azurewebsites.net/06.00-idea/05.01-self-updating-prompt-engineering/20260503.02-vision-pe-meta-usecases/05-reliability/p0-04-domain-coherent-batching-usecase) — example with the full optional-field set (published)
+
+- **📒** `.copilot/context/09.00-artifact-engineering/40.30-pe-meta-dimension-catalog.md` — authoritative dimension catalog (35 dimensions, 12 `--dim` groups) anchored by every folder README
 - **📘** `.github/instructions/vision-amendment.instructions.md` — defines the coverage promise that points to use cases as a landing target
 - **📘** `.github/instructions/vision-frontmatter.instructions.md` — declares the principles use cases may anchor against
-- **🔗** `src/docs/90.00-issues/202606/20260601.02-dim-readable-ids/02-align-dimids-usecases-pemeta-plan.md` — issue plan introducing the v1.1.0 README and index rules
-- **🔗** `src/docs/90.00-issues/202606/20260601.02-dim-readable-ids/04-usecase-suffix-and-overview-sort-plan.md` — v1.2.0 reversal: adopts `-usecase.md` and renames READMEs to `00-overview.md`
+<!--
+instruction_metadata:
+  document_id: "b85b1831-ef2b-4e8a-a7e0-ff7765138bc3"
+-->

@@ -1,83 +1,53 @@
+<!-- Shared by PE meta mutating workflows; load before plan emission and execution. -->
 ## Plan output contract (every mutating run)
 
-A plan file is the single pivot artifact every mutating run passes through. Both modes materialize a plan; they differ only in whether it is then executed:
+Both modes persist a plan; `plan` stops after emission, `apply` then executes. Reject `--skip plan-emission` with `CF-05` (required-plan omission).
 
-- **`--mode plan`** = materialize plan, stop (`plan = apply minus execute`).
-- **`--mode apply`** = materialize plan, **then execute it through the same execution engine** (`apply = plan + execute`).
+### 1. Path resolution
 
-Plan emission is non-skippable on every mutating run; `--skip plan-emission` is REJECTED with CF-05.
+Resolve the work-item folder through [execution tracking](../../.copilot/context/04.00-planning/10.70-work-item-execution-tracking.md). Name the plan `<NN>-<meaningful-name>.plan.md`, using the next free ordinal. Reuse the current folder only when it is the applicable work-item folder; do not default persistent plans to scratch storage.
 
-### 1. Path resolution (canonical algorithm)
-
-Default auto-name: `<run-folder>/<NN>-<kebab-name>.plan.md`
-
-- **`<run-folder>`** — the conversation's current working folder when one obviously applies (e.g. a `src/docs/.../<run>` folder the user is already operating in).
-- **`<NN>`** — next available two-digit prefix in `<run-folder>` (e.g. `01`, `02`); ensures sortable ordering when multiple plans land in the same folder.
-- **`<kebab-name>`** — derived from the resolved invocation, e.g. `pe-meta-review-context-freshness` for `/pe-meta-review --scope context --dim freshness`.
-- **Fallback** (no obvious run folder): `.copilot/temp/pe-meta-state/plans/YYYYMMDD-HHMMSS-<kebab-name>.plan.md` (created on demand).
-
-The eighth canonical parameter **`--plan-file <path>`** overrides the location/identity **only** — it never decides whether the plan is regenerated or trusted (see § 4). The same algorithm produces the spillover-plan path with `-spillover` appended: `<run-folder>/<NN>-<kebab-name>-spillover.plan.md` (see [pe-meta-iteration-budget.md](pe-meta-iteration-budget.md)).
+`--plan-file <path>` overrides location/identity, subject to placement and collision checks, never baseline trust. Spillover uses `<NN>-<name>-spillover.plan.md` per [iteration budget](pe-meta-iteration-budget.md).
 
 ### 2. Required plan content
 
-The plan MUST conform to `plan-execution.instructions.md`:
+Load [plan execution](../instructions/plan-execution.instructions.md). Apply [north-star contract](../../.copilot/context/04.00-planning/10.80-work-item-north-star-contract.md) and [metadata layout](../../.copilot/context/00.00-core/10.30-document-metadata-layout.md). Include `domain`, `source_analysis`, `work_item_id`, and `origin_conversation`; set `request` to the verbatim request or `Resolved invocation:`; initialize `execution_history: []` for new plans. Do not add `created` or fields outside the declared family.
 
-- Frontmatter: `status: draft`, `target_vision_version`, `domain`, `created`, `goal`.
-- Clear goal statement (1 sentence).
-- One goal-table row per validated finding from Phases 1–4 carrying `scope tag`, `principle impact`, `downstream landing` (per `vision-amendment.instructions.md`).
-- Items decomposed to actionability-gate-ready granularity (each item maps to one editable artifact + one verifiable change).
-- **Execution-ready precision (load-bearing).** Because a plan may be executed by a cheaper executor model (the reasoning→standard model seam runs execution on a standard model), every actionable row MUST carry either a literal `old → new` edit or an unambiguous anchor (file + section + match target). A cheaper executor applies edits; it does not re-derive intent. A row that cannot be made execution-ready is escalated, not silently applied.
-- Park lot section for surfaced edge cases that do not block promotion.
-- Exit criteria.
+Use the work-item template; pass host-role lint before `actionable`. Resolve readiness; open decisions keep `draft`. Map findings to readable ids, anchors/literal edits, scope tags, principle impacts, downstream landings. Include risk/rollback, decisions, discovery, park lot, and exit criteria.
+
+Instantiate the [validation schedule](../../.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md#validation-schedule) and pending [documentation closure](../skills/work-item-documentation-closure/templates/documentation-closure.template.md). Share checks across criteria. Schedule expensive non-prerequisite acceptance at named milestones; never defer safety prerequisites or treat missing proof as passed.
 
 ### 3. First-line marker
 
-The Phase 8 `Resolved invocation:` first-line log MUST include:
+The `Resolved invocation:` log MUST include `plan-file=<path>`; omission fails reconciliation.
 
-```text
-plan-file=<absolute-or-workspace-relative-path>
-```
+### 4. Execution modes
 
-The linter rejects reports that omit the marker (vision success criterion #12 v15.1 marker extension).
+A baseline is either `--plan-file` or a plan generated earlier in the same conversation.
 
-### 4. Execution modes — fresh / reconcile / trust
+| Baseline | Research | Mode |
+|---|---|---|
+| Absent | Runs | Fresh: generate, then execute only in apply mode |
+| Present | Runs | Reconcile: refresh evidence, preserve decisions and history |
+| Present | Skipped | Trust: preserve decisions; run the drift guard |
+| Absent | Skipped | Invalid at `breadth=full` |
 
-Whether a mutating run **regenerates** its plan or **trusts** an existing one is governed by two orthogonal booleans — never by file existence:
+### 5. Evidence and reconciliation
 
-- **baseline available?** — a plan referenced by `--plan-file`, OR a plan generated **earlier in the same conversation** (a same-conversation plan counts exactly as an on-disk baseline does).
-- **research runs?** — Phase 1 research is skipped only via the existing `--skip research`.
+Preserve human decisions (including the plan's `decisions` entries), consent, completed items, and execution history. Escalate conflicting evidence; approved divergence updates metadata/body atomically and passes the full applicable gate.
 
-| baseline available? | research runs? | Mode | Behavior | Drift guard |
-|---|---|---|---|---|
-| no | yes | **fresh** | Generate plan from research → write → execute. | skipped (back-to-back) |
-| yes | yes | **reconcile** | Load baseline, merge fresh evidence, preserve human decisions, re-verify coverage + actionability, overwrite → execute. | skipped (research re-validates) |
-| yes | no | **trust** | Execute the baseline's **human decisions** as-is; per § 5, re-emit a fresh per-dimension `evidence_ref` for every applicable PU (an inherited PASS counts as `never`). | **REQUIRED** (cross-run) |
-| no | no | **invalid** | Rejected at `breadth=full`: no baseline to substitute for research. | — |
+A baseline substitutes for research, never a new audit's dimension proof. Reconcile/trust runs require fresh anchored evidence per [evidence coverage](pe-meta-evidence-coverage.md). Same-scope/dimension reruns retain `shallow-sweep=suspected` until fresh body-level proof resolves it. Within one execution, reuse equivalent scheduled checks explicitly instead of rerunning them on each save.
 
-`--skip research` is legal at `breadth=full` ONLY when a validated baseline plan substitutes for research — a principled exception to `default-full-investigation`, because the plan IS the prior research product.
+### 6. Drift and execution tracking
 
-### 5. Reconcile — preserve human-authored decisions
+Trust re-hashes target sections outside the plan body; mismatch pauses affected edits. Fresh/reconcile omit this guard only when targets are unchanged since review.
 
-In **reconcile** mode the baseline is a living input. Machine-derived findings (drift signals, source digests, dimension scores) are refreshed, but **human-authored decisions MUST NOT be silently overwritten**: park-lot rulings, consent lines, scope tags, and human-authored rationales are preserved. When fresh evidence contradicts a human-authored decision, the orchestrator **escalates the conflict** for human resolution rather than overwriting it (the `metadata-guarded-changes` guard/reconcile pair applied to the plan artifact itself).
+Use one `execution_history` entry per session; append the actual conversation before its first edit or a resumed segment. Bind results to its `execution_id`, close with outcome, time and evidence locators, and never invent identity.
 
-**A baseline substitutes for research, never for per-dimension evidence.** In both **reconcile** and **trust** modes, a prior run's PASS does NOT carry forward as coverage: every applicable processing unit MUST re-emit a fresh `evidence_ref` (per the [evidence-bound coverage contract](pe-meta-evidence-coverage.md)). A PU whose only support is an inherited PASS is treated as `never` and re-exercised. The baseline inherits human *decisions*; it never inherits the *proof* that a dimension was checked.
+### 7. Persistence
 
-**Re-running the same command lowers baseline confidence, never raises it.** When the new invocation has the **same `--scope`+`--dim`** as the baseline run, the re-run is itself evidence the prior pass may be incomplete: it MUST re-derive per-dimension evidence (above) AND inherit the baseline's `shallow-sweep=suspected` state if set, clearing it only when the previously silent body groups (content `D9`–`D11`, efficiency `D20`–`D27`, reliability `D28`–`D35`) produce fresh body-level evidence. A same-command re-run can therefore never auto-upgrade a `suspected` baseline to a clean health score.
-
-### 6. Drift guard (trust mode only)
-
-Target-section hashing: hash each target section when the plan is written; re-hash before applying.
-
-- **fresh / reconcile** (same-run): guard **skipped** — plan and execute are back-to-back, no drift window exists.
-- **trust** (cross-run, research skipped): guard **REQUIRED** — a target may have changed since the baseline was written. On a hash mismatch the run degrades gracefully — it escalates the drifted row for re-assessment rather than applying a stale edit blindly.
-
-### 7. Why on-disk, not chat-only
-
-A chat-only findings report disappears with the conversation. A plan file landed in the run folder is reviewable later, version-controlled, and promotable to `actionable` through the same gate that governs human-authored plans — closing the human-handoff loop that `human-governance-autonomous-execution` (P1) requires. Because `apply` now materializes the same artifact, that guarantee holds on **every** mutating run, not only on plan-mode previews.
-
-### 8. Forward references
-
-- Vision § Plan output contract — authoritative rule.
-- Vision § Plan execution modes, § Reconcile semantics, § Model-routing seam, § Execution-ready precision and drift-guard scope.
-- Vision § Iteration budget — overflow spillover plan (a special case of the always-plan checkpoint; uses the same path algorithm).
-- `plan-execution.instructions.md` — plan file lifecycle and actionability gate.
+Progress uses status markers and one `execution_history` entry per session. Preserve terminal plans; link follow-up work to a successor.
+<!--
+snippet_metadata:
+  document_id: "7921d363-ef86-4a5b-ad7c-9f5557a35440"
+-->

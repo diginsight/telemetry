@@ -18,6 +18,8 @@
 | `run_in_terminal` | ✍️ Write | Found / Not found |
 | `edit_notebook_file` | ✍️ Write | Found / Not found |
 | `run_notebook_cell` | ✍️ Write | Found / Not found |
+| `edit` alias, or any `edit/…` tool | ✍️ Write | Found / Not found |
+| `execute` alias, or any `execute/…` tool | ✍️ Write | Found / Not found |
 
 **Write tools count:** [N]
 
@@ -27,7 +29,7 @@
 |-------|--------|----------|
 | Mode is `plan` AND has write tools? | ✅ No / ❌ Yes | CRITICAL — BLOCK |
 | Mode is `agent` AND has NO write tools? | ✅ No / ⚠️ Yes | WARNING — should this be `plan`? |
-| Tool count in range 3-7? | ✅ Yes / ⚠️ No ([N] tools) | WARNING if outside range |
+| Tool count in range 3-7? (an alias meets the minimum alone — 📖 `10.50-system-parameters.md`) | ✅ Yes / ⚠️ No ([N] tools) | WARNING if outside range |
 
 ## Step 3: Tool-to-Phase Mapping
 

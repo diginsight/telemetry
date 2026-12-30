@@ -26,6 +26,8 @@ Give conversation-surfaced work that lies **outside the current goal** a durable
 - Routing an item away from a plan's § Park lot
 - Deciding whether something is a park-lot item or a signal
 
+At work-item closure, run [documentation closure](../work-item-documentation-closure/SKILL.md) first. Documentation made stale by the implementation is an in-scope consequence and MUST be updated or blocked there, never deferred as a signal.
+
 ## Park lot or signal?
 
 | | § Park lot | Signal |
@@ -71,11 +73,11 @@ Ask the conversation all eight questions. NEVER substitute impression for the li
 | Kind | What it is | Typical landing |
 |---|---|---|
 | `upstream-feedback` | knowledge produced here belongs to an authority document elsewhere | a vision-amendment plan in the target |
-| `propagation-debt` | a change here must be replicated in a peer repository | `pe-align-artifacts-across-repositories` |
+| `propagation-debt` | a change here must be replicated in a peer repository | `align-pe-artifacts` |
 | `divergent-commitment` | a decision implying work in another component or repository | an existing plan, or a new one |
 | `investigation-lead` | a subject opened but not developed, deserving development rather than a decision | learning-hub content |
 | `expression-defect` | a term or framing that landed wrong, with the analysis and better formulation | writing and terminology guidance |
-| `artifact-defect` | a governing prompt-engineering artifact of any type underperformed its declared goal, or declared a goal that did not match what was wanted | `pe-review-execution-and-improve-artifacts` |
+| `artifact-defect` | a governing prompt-engineering artifact of any type underperformed its declared goal, or declared a goal that did not match what was wanted | `update-pe-artifacts-from-execution` |
 
 ### 3. Resolve the existing landing FIRST
 
@@ -89,6 +91,7 @@ MUST NOT convert a hypothetical improvement, a stylistic preference, or an artif
 
 | Field | Purpose |
 |---|---|
+| `id` | stable identity, **readable form**: `SIG-<n>-<kebab-slug>` naming the finding — `SIG-3-r5-blast-radius`, never a bare `SIG-3`. A bare ordinal forces every reader to scroll to the table to learn what it is (📖 `documentation.instructions.md` § Readable Identifiers) |
 | `kind` | one of the six above |
 | `goal` | the one outcome the activity exists to achieve |
 | `scope` | what it covers, tight enough to size it |
@@ -102,6 +105,7 @@ MUST NOT convert a hypothetical improvement, a stylistic preference, or an artif
 
 - MUST NOT carry execution steps — steps belong to the context that executes them, and would be authored against a context that no longer holds.
 - MUST be **self-contained**. Delivery is manual: a person will read this record in another repository, without the conversation and without this work item. Everything needed to start MUST be in the record.
+- <mark>Signal ids are **work-item-local**, and the ordinal alone is ambiguous across the repository.</mark> Every signals page numbers its own from `SIG-1`, so `SIG-3` means a different finding in each work item. This is the practical reason the slug is mandatory rather than cosmetic, and the reason a rename MUST be scoped to one work item — a repository-wide find-and-replace on `SIG-3` silently relabels unrelated findings in every other work item.
 
 ### 5. Derive the priority
 
@@ -133,5 +137,6 @@ The capturing repository **identifies and defines only**. It NEVER writes into t
 ## References
 
 - **📖** [plan-execution.instructions.md](../../instructions/plan-execution.instructions.md) — § Park Lot bars divergent items; Gate check 6 routes them here
-- **📖** [05.11-plan-authoring-discipline.md](../../../.copilot/context/00.00-prompt-engineering/05.11-plan-authoring-discipline.md) — the four buckets and the coverage-versus-continuity rationale
-- **📖** [signals.template.md](../../templates/01.00-article-writing/signals.template.md) — the page shape
+- **📖** [10.30-plan-authoring-discipline.md](../../../.copilot/context/04.00-planning/10.30-plan-authoring-discipline.md) — the four buckets and the coverage-versus-continuity rationale
+- **📖** [work-item-documentation-closure](../work-item-documentation-closure/SKILL.md) — closes in-scope analysis and product-documentation impact before this out-of-scope sweep
+- **📖** [20.20-signals.template.md](../../templates/01.00-writing/20.20-signals.template.md) — the page shape

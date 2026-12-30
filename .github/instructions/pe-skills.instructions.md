@@ -1,15 +1,15 @@
 ---
 description: Instructions for creating Agent Skills (SKILL.md files)
 applyTo: '.github/skills/**/SKILL.md,.github/templates/skill-*.md'
-version: "1.6.1"
-last_updated: "2026-06-06"
+version: "1.6.3"
+last_updated: "2026-11-19"
 domain: "prompt-engineering"
 goal: "Govern creation of AI-discoverable agent skills that package domain-specific capabilities"
 rationales:
   - "Skills are discovered by description matching, so description quality is critical"
   - "Preview feature requiring adherence to evolving API conventions"
 context_dependencies:
-  - ".copilot/context/00.00-prompt-engineering/"
+  - ".copilot/context/"
 ---
 
 # Agent Skill Creation Instructions
@@ -35,7 +35,7 @@ Agent Skills are **portable, resource-rich workflows** across VS Code, CLI, and 
 - **[M6]** Naming: lowercase with hyphens, ≤64 characters
 - **[M7]** Description optimized: [what] + [tech] + "Use when" + [scenarios]
 
-**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/00.00-prompt-engineering/` (00.00-context-structure-index.md → Functional Categories)
+**📖 Full priority matrix:** see `validation-rules` in `.copilot/context/` (.copilot/context/09.00-artifact-engineering/00.10-context-structure-index.md → Functional Categories)
 
 ## Required YAML Frontmatter
 
@@ -45,7 +45,7 @@ name: skill-name           # lowercase, hyphens, max 64 chars
 description: >             # max 1024 chars
   What this skill does and technologies involved.
   Use when [scenario 1], [scenario 2], or [scenario 3].
-domain: "prompt-engineering"   # REQUIRED — single scalar; the semantic domain the skill primarily serves. 📖 00.03-metadata-contracts.md § `domain:` field semantics
+domain: "prompt-engineering"   # REQUIRED — single scalar; the semantic domain the skill primarily serves. 📖 10.20-metadata-contracts.md § `domain:` field semantics
 ---
 ```
 
@@ -80,7 +80,7 @@ Optimize `description` for discovery accuracy — it determines whether Level 2/
 - Skills have **no tool control, no handoffs, no file pattern activation** — use agents for complex orchestration
 - Test: verify discovery ("What skills are available?"), activation with varied phrasings, non-activation for unrelated prompts
 
-**📖 Skill template:** `.github/templates/00.00-prompt-engineering/skill.template.md`
+**📖 Skill template:** `.github/templates/09.00-artifact-engineering/40.10-skill.template.md`
 
 ## Quality Checklist
 
@@ -94,4 +94,6 @@ Optimize `description` for discovery accuracy — it determines whether Level 2/
 
 - [VS Code: Agent Skills](https://code.visualstudio.com/docs/copilot/customization/agent-skills)
 - [agentskills.io](https://agentskills.io/) — Open standard
-- **📖** [01.03-file-type-decision-guide.md](../../.copilot/context/00.00-prompt-engineering/01.03-file-type-decision-guide.md) — Skills vs prompts vs agents
+- **📖** [10.30-file-type-decision-guide.md](../../.copilot/context/09.00-artifact-engineering/10.30-file-type-decision-guide.md) — Skills vs prompts vs agents
+- **📖** [Guidance structure contract](../../.copilot/context/STRUCTURE-README.md)
+- **📖** [Artifact operations contract](../../.copilot/context/09.00-artifact-engineering/00.20-artifact-operations-contract.md)
