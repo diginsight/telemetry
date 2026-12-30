@@ -1,0 +1,66 @@
+# Portable generated MkDocs site configuration.
+# description: Portable generated site configuration for the documentation stream.
+# domain: application-development
+# Replace bracketed values from the documentation bindings before writing mkdocs.yml.
+# This template omits static navigation; the hook derives the menu from storage.
+
+site_name: "[site name from rendering bindings]"
+site_url: "[site URL from rendering bindings]"
+docs_dir: "[documentation root]"
+
+# Keep stream infrastructure and every hidden unpublished root out of the published site.
+# Repeat the final pattern for hidden roots; remove it when none are declared.
+exclude_docs: |
+  **/metadata.yml
+  **/*.internal.md
+  ![bound internal-companion glob]
+  **/*.changelog.md
+  **/_evidence/**
+  _*/**
+  .*/**
+  [hidden root relative path]/**
+
+hooks:
+  - "[navigation hook path from rendering bindings]"
+
+# Include the companion declaration and exclusion exception only when explicitly bound.
+# Use "." as the root only for an approved documentation-wide companion convention.
+# Include page_redirects only when the bindings require old addresses to keep resolving;
+# redirect_delay_seconds (0-60, default 5) is how long the moved notice shows before redirecting.
+extra:
+  smartdocs_nav:
+    hook: "[navigation hook path from rendering bindings]"
+    internal_companions:
+      root: "[bound docs-relative companion root]"
+      suffix: .internal.md
+    page_redirects: "[bound redirect register path]"
+    redirect_delay_seconds: 5
+
+# Add only publication options explicitly declared by the rendering bindings.
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+#
+# template_metadata:
+#   version: "1.3.0"
+#   last_updated: "2026-12-10"
+#   created: "2026-10-18"
+#   consumers:
+#     - "10.20-app-documentation manager"
+#   changes:
+#     - "v1.2.0: Add optional bound internal-companion declaration without a requirement-only path."
+#     - "v1.3.0: Add the optional redirect register and moved-notice delay declarations for old-address compatibility."
+#   document_id: "b0aa42b2-e11c-430a-8003-7116da834eb9"

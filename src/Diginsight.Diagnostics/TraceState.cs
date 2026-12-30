@@ -8,16 +8,27 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Diginsight.Diagnostics;
 
-public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IReadOnlyDictionary<TraceStateKey, string>
+/// <summary>
+/// Represents a W3C trace state collection.
+/// </summary>
+public sealed
+#if NET
+    partial
+#endif
+    class TraceState : IDictionary<TraceStateKey, string>, IReadOnlyDictionary<TraceStateKey, string>
 {
-#if NET7_0_OR_GREATER
-    [GeneratedRegex(@"^([a-z][a-z0-9_\-*/]{0,255})=")]
+    private const string SimpleKeyRegexStr = @"^([a-z][a-z0-9_\-*/]{0,255})=";
+    private const string ComplexKeyRegexStr = @"^([a-z0-9][a-z0-9_\-*/]{0,240})@([a-z0-9_\-*/]{0,13})=";
+    private const string ValueRegexStr = @"^[\x20-\x7e-[,=]]{0,255}[\x21-\x7e-[,=]]";
+
+#if NET
+    [GeneratedRegex(SimpleKeyRegexStr)]
     private static partial Regex SimpleKeyRegexImpl();
 
-    [GeneratedRegex(@"^([a-z0-9][a-z0-9_\-*/]{0,240})@([a-z0-9_\-*/]{0,13})=")]
+    [GeneratedRegex(ComplexKeyRegexStr)]
     private static partial Regex ComplexKeyRegexImpl();
 
-    [GeneratedRegex(@"^[\x20-\x7e-[,=]]{0,255}[\x21-\x7e-[,=]]")]
+    [GeneratedRegex(ValueRegexStr)]
     private static partial Regex ValueRegexImpl();
 
     /// <inheritdoc cref="SimpleKeyRegexImpl" />
@@ -29,29 +40,38 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
     /// <inheritdoc cref="ValueRegexImpl" />
     private static Regex ValueRegex => ValueRegexImpl();
 #else
-    private static readonly Regex SimpleKeyRegex = new (@"^([a-z][a-z0-9_\-*/]{0,255})=");
-    private static readonly Regex ComplexKeyRegex = new (@"^([a-z0-9][a-z0-9_\-*/]{0,240})@([a-z0-9_\-*/]{0,13})=");
-    private static readonly Regex ValueRegex = new (@"^[\x20-\x7e-[,=]]{0,255}[\x21-\x7e-[,=]]");
+    private static readonly Regex SimpleKeyRegex = new (SimpleKeyRegexStr);
+    private static readonly Regex ComplexKeyRegex = new (ComplexKeyRegexStr);
+    private static readonly Regex ValueRegex = new (ValueRegexStr);
 #endif
 
     private readonly IList<Entry> items = new List<Entry>();
 
+    /// <inheritdoc />
     public int Count => items.Count;
 
+    /// <inheritdoc />
     public bool IsReadOnly => false;
 
     ICollection<TraceStateKey> IDictionary<TraceStateKey, string>.Keys => KeysCore;
 
+    /// <summary>
+    /// Gets the trace state keys.
+    /// </summary>
     public IEnumerable<TraceStateKey> Keys => KeysCore;
 
-    private ICollection<TraceStateKey> KeysCore => items.Select(static x => x.Key).ToArray();
+    private ICollection<TraceStateKey> KeysCore => [ ..items.Select(static x => x.Key) ];
 
     ICollection<string> IDictionary<TraceStateKey, string>.Values => ValuesCore;
 
+    /// <summary>
+    /// Gets the trace state values.
+    /// </summary>
     public IEnumerable<string> Values => ValuesCore;
 
-    private ICollection<string> ValuesCore => items.Select(static x => x.Value).ToArray();
+    private ICollection<string> ValuesCore => [ ..items.Select(static x => x.Value) ];
 
+    /// <inheritdoc />
     public string this[TraceStateKey key]
     {
         get => TryGetValue(key, out string? value) ? value : throw new KeyNotFoundException($"No such key '{key}'");
@@ -63,14 +83,18 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
         }
     }
 
+    /// <inheritdoc />
     public bool Contains(Entry item) => items.Contains(item);
 
+    /// <inheritdoc />
     public bool ContainsKey(TraceStateKey key) => items.Any(x => key == x.Key);
 
+    /// <inheritdoc />
     public IEnumerator<Entry> GetEnumerator() => items.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <inheritdoc />
     public bool TryGetValue(
         TraceStateKey key,
 #if NET
@@ -79,24 +103,28 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
         out string value
     )
     {
-        if (items.Where(x => key == x.Key).Take(1).ToArray() is [ var (_, value0) ])
+        if ((IReadOnlyList<Entry>)[ ..items.Where(x => key == x.Key).Take(1) ] is [ var (_, value0) ])
         {
             value = value0;
             return true;
         }
         else
         {
+            value =
 #if NET
-            value = null;
+                null
 #else
-            value = null!;
+                null!
 #endif
+                ;
             return false;
         }
     }
 
+    /// <inheritdoc />
     public void CopyTo(Entry[] array, int arrayIndex) => items.CopyTo(array, arrayIndex);
 
+    /// <inheritdoc />
     public void Add(Entry item)
     {
         if (Contains(item))
@@ -106,6 +134,7 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
         items.Insert(0, item);
     }
 
+    /// <inheritdoc />
     public void Add(TraceStateKey key, string value)
     {
         if (ContainsKey(key))
@@ -115,15 +144,19 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
         items.Insert(0, new Entry(key, value));
     }
 
+    /// <inheritdoc />
     public bool Remove(Entry item) => items.Remove(item);
 
+    /// <inheritdoc />
     public bool Remove(TraceStateKey key)
     {
         return TryGetValue(key, out string? value) && items.Remove(new Entry(key, value));
     }
 
+    /// <inheritdoc />
     public void Clear() => items.Clear();
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return string.Join
@@ -142,7 +175,7 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
         static bool IsValid(char ch, bool space)
         {
             return ch is >= '\x21' and <= '\x7e' and not (',' or '=')
-                || space && ch == ' ';
+                || (space && ch == ' ');
         }
 
         if (value is null)
@@ -163,9 +196,21 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
             throw new ArgumentException("Invalid tracestate value character");
     }
 
+    /// <summary>
+    /// Parses a trace state string.
+    /// </summary>
+    /// <param name="str">The trace state string to parse.</param>
+    /// <returns>The parsed trace state.</returns>
+    /// <exception cref="FormatException">Thrown when the trace state string is invalid.</exception>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TraceState Parse(string? str) => string.IsNullOrWhiteSpace(str) ? new TraceState() : Parse(str.AsSpan());
 
+    /// <summary>
+    /// Parses a trace state character span.
+    /// </summary>
+    /// <param name="span">The trace state character span to parse.</param>
+    /// <returns>The parsed trace state.</returns>
+    /// <exception cref="FormatException">Thrown when the trace state span is invalid.</exception>
     public static TraceState Parse(ReadOnlySpan<char> span)
     {
         TraceState result = new ();
@@ -197,11 +242,12 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
             string? keyTenantId;
             string keySystemId;
 
-#if NET || NETSTANDARD2_1_OR_GREATER
-            string tmp = new (span);
-#else
-            string tmp = new (span.ToArray());
+            string tmp = new (
+                span
+#if !(NET || NETSTANDARD2_1_OR_GREATER)
+                    .ToArray()
 #endif
+            );
             if (SimpleKeyRegex.Match(tmp) is { Success: true } simpleMatch)
             {
                 keyTenantId = null;
@@ -219,11 +265,12 @@ public sealed partial class TraceState : IDictionary<TraceStateKey, string>, IRe
                 throw new FormatException($"Invalid tracestate key at index {index}");
             }
 
-#if NET || NETSTANDARD2_1_OR_GREATER
-            tmp = new string(span);
-#else
-            tmp = new string(span.ToArray());
+            tmp = new string(
+                span
+#if !(NET || NETSTANDARD2_1_OR_GREATER)
+                    .ToArray()
 #endif
+            );
             if (ValueRegex.Match(tmp) is not { Success: true } valueMatch)
             {
                 throw new FormatException($"Invalid tracestate value at index {index}");

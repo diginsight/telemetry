@@ -11,13 +11,19 @@ using System.Text;
 
 namespace Diginsight.Diagnostics.TextWriting;
 
+/// <summary>
+/// Provides methods for writing Diginsight log entries to text writers.
+/// </summary>
 public static class DiginsightTextWriter
 {
-    private static readonly Histogram<double> WriteDuration = SelfObservabilityUtils.Meter.CreateHistogram<double>("diginsight.write_text_duration", "us");
+    private static readonly Histogram<double> WriteDuration = SelfObservability.Meter.CreateHistogram<double>("diginsight.write_text_duration", "us");
 
     private static readonly IDictionary<(int, int, int, int), IMessageLineResizer> ResizerCache =
         new Dictionary<(int, int, int, int), IMessageLineResizer>(ResizerKeyEqualityComparer.Instance);
 
+    /// <summary>
+    /// Gets a value indicating whether write timing should be displayed.
+    /// </summary>
     public static bool DisplayTiming { get; set; }
 
     private sealed class ResizerKeyEqualityComparer : IEqualityComparer<(int, int, int, int)>
@@ -28,7 +34,7 @@ public static class DiginsightTextWriter
 
         public bool Equals((int, int, int, int) x, (int, int, int, int) y)
         {
-            return x is (0, 0, _, _) && y is (0, 0, _, _) || x.Equals(y);
+            return (x is (0, 0, _, _) && y is (0, 0, _, _)) || x.Equals(y);
         }
 
         public int GetHashCode((int, int, int, int) obj)
@@ -37,6 +43,15 @@ public static class DiginsightTextWriter
         }
     }
 
+    /// <summary>
+    /// Expands log state into text-writing metadata values.
+    /// </summary>
+    /// <param name="state">The log state to expand.</param>
+    /// <param name="isActivity">When this method returns, contains a value indicating whether the log entry represents activity lifecycle output.</param>
+    /// <param name="duration">When this method returns, contains the activity duration.</param>
+    /// <param name="maybeTimestamp">When this method returns, contains the metadata timestamp, if any.</param>
+    /// <param name="activity">When this method returns, contains the metadata activity, if any.</param>
+    /// <param name="sealLineDescriptor">When this method returns, contains the line descriptor sealing callback, if any.</param>
     public static void ExpandState(
         ref object? state,
         out bool isActivity,
@@ -62,8 +77,9 @@ public static class DiginsightTextWriter
             activity ??= activityMetadata.Activity;
 
             bool isStop = duration is not null;
-            maybeTimestamp ??=
-                activity.GetCustomProperty(isStop ? ActivityCustomPropertyNames.EmitStopTimestamp : ActivityCustomPropertyNames.EmitStartTimestamp) as DateTimeOffset?;
+            maybeTimestamp ??= activity.GetCustomProperty(
+                isStop ? ActivityCustomPropertyNames.EmitStopTimestamp : ActivityCustomPropertyNames.EmitStartTimestamp
+            ) as DateTimeOffset?;
         }
         else
         {
@@ -74,6 +90,22 @@ public static class DiginsightTextWriter
         sealLineDescriptor = writerMetadata?.SealLineDescriptor;
     }
 
+    /// <summary>
+    /// Writes a Diginsight log entry to the specified text writer.
+    /// </summary>
+    /// <param name="textWriter">The text writer to write to.</param>
+    /// <param name="useColor">Whether to emit ANSI color sequences.</param>
+    /// <param name="timestamp">The log timestamp.</param>
+    /// <param name="activity">The current activity.</param>
+    /// <param name="logLevel">The log level.</param>
+    /// <param name="category">The log category.</param>
+    /// <param name="message">The log message.</param>
+    /// <param name="exception">The log exception.</param>
+    /// <param name="isActivity">Whether the log entry represents activity lifecycle output.</param>
+    /// <param name="duration">The activity duration.</param>
+    /// <param name="lineDescriptor">The line descriptor.</param>
+    /// <param name="sealLineDescriptor">The line descriptor sealing callback.</param>
+    /// <returns><c>true</c> if the log entry was written; otherwise, <c>false</c>.</returns>
     public static bool Write(
         TextWriter textWriter,
         bool useColor,
@@ -89,21 +121,23 @@ public static class DiginsightTextWriter
         Func<LineDescriptor, LineDescriptor>? sealLineDescriptor
     )
     {
+        const int messageLengthThreshold = 7;
+
         if (DisplayTiming)
         {
-            if (lineDescriptor.MaxMessageLength is (> 7 or < -7) and var maxMessageLength)
+            if (lineDescriptor.MaxMessageLength is (> messageLengthThreshold or < -messageLengthThreshold) and var maxMessageLength)
             {
                 MutableLineDescriptor mutableLineDescriptor = new (lineDescriptor)
                 {
-                    MaxMessageLength = (Math.Abs(maxMessageLength) - 7) * Math.Sign(maxMessageLength),
+                    MaxMessageLength = (Math.Abs(maxMessageLength) - messageLengthThreshold) * Math.Sign(maxMessageLength),
                 };
                 lineDescriptor = new LineDescriptor(mutableLineDescriptor);
             }
-            else if (lineDescriptor.MaxLineLength is (> 7 or < -7) and var maxLineLength)
+            else if (lineDescriptor.MaxLineLength is (> messageLengthThreshold or < -messageLengthThreshold) and var maxLineLength)
             {
                 MutableLineDescriptor mutableLineDescriptor = new (lineDescriptor)
                 {
-                    MaxLineLength = (Math.Abs(maxLineLength) - 7) * Math.Sign(maxLineLength),
+                    MaxLineLength = (Math.Abs(maxLineLength) - messageLengthThreshold) * Math.Sign(maxLineLength),
                 };
                 lineDescriptor = new LineDescriptor(mutableLineDescriptor);
             }
@@ -151,6 +185,23 @@ public static class DiginsightTextWriter
         }
     }
 
+    /// <summary>
+    /// Writes a Diginsight log entry to the specified text writer and reports the elapsed write time.
+    /// </summary>
+    /// <param name="textWriter">The text writer to write to.</param>
+    /// <param name="useColor">Whether to emit ANSI color sequences.</param>
+    /// <param name="timestamp">The log timestamp.</param>
+    /// <param name="activity">The current activity.</param>
+    /// <param name="logLevel">The log level.</param>
+    /// <param name="category">The log category.</param>
+    /// <param name="message">The log message.</param>
+    /// <param name="exception">The log exception.</param>
+    /// <param name="isActivity">Whether the log entry represents activity lifecycle output.</param>
+    /// <param name="duration">The activity duration.</param>
+    /// <param name="lineDescriptor">The line descriptor.</param>
+    /// <param name="sealLineDescriptor">The line descriptor sealing callback.</param>
+    /// <param name="timing">When this method returns, contains the elapsed write time in microseconds.</param>
+    /// <returns><c>true</c> if the log entry was written; otherwise, <c>false</c>.</returns>
     public static bool Write(
         TextWriter textWriter,
         bool useColor,
@@ -211,11 +262,13 @@ public static class DiginsightTextWriter
             [return: NotNullIfNotNull(nameof(str))]
             static string? ReplaceLineEndings(string? str)
             {
+                return str?.
 #if NET
-                return str?.ReplaceLineEndings(nls);
+                        ReplaceLineEndings(nls)
 #else
-                return str?.Replace("\r\n", nls).Replace('\r', nlc);
+                        Replace("\r\n", nls).Replace('\r', nlc)
 #endif
+                    ;
             }
 
             string finalMessage = ReplaceLineEndings(message ?? "");
@@ -287,11 +340,14 @@ public static class DiginsightTextWriter
         }
         finally
         {
-#if NET7_0_OR_GREATER
-            WriteDuration.Record(timing = stopwatch.Elapsed.TotalMicroseconds);
+            WriteDuration.Record(
+                timing = stopwatch.Elapsed.
+#if NET
+                    TotalMicroseconds
 #else
-            WriteDuration.Record(timing = stopwatch.Elapsed.TotalMilliseconds / 1000);
+                    TotalMilliseconds / 1000
 #endif
+            );
         }
     }
 }

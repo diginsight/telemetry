@@ -11,6 +11,9 @@ public static class CollectionExtensions
     /// <typeparam name="T">The type of the elements of the source.</typeparam>
     /// <param name="source">An <see cref="IEnumerable{T}" /> to search.</param>
     extension<T>(IEnumerable<T> source)
+#if NET9_0_OR_GREATER
+        where T: allows ref struct
+#endif
     {
         /// <summary>
         /// Returns the index of the first element in a sequence that satisfies a specified condition.
@@ -38,33 +41,6 @@ public static class CollectionExtensions
         }
 
         /// <summary>
-        /// Returns the index of the last element in a sequence that satisfies a specified condition.
-        /// </summary>
-        /// <param name="predicate">A function to test each element for a condition.</param>
-        /// <returns>The zero-based index of the last element that matches the predicate, or -1 if no such element is found.</returns>
-        /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="predicate" /> is <c>null</c>.</exception>
-        public int LastIndexWhere(Func<T, bool> predicate)
-        {
-            if (source is null)
-                throw new ArgumentNullException(nameof(source));
-            if (predicate is null)
-                throw new ArgumentNullException(nameof(predicate));
-
-            int index = 0;
-            ICollection<T> reverse = source.Reverse().ToArray();
-            int count = reverse.Count;
-            foreach (T item in reverse)
-            {
-                if (predicate(item))
-                {
-                    return count - 1 - index;
-                }
-                index++;
-            }
-            return -1;
-        }
-
-        /// <summary>
         /// Returns the indexes of all elements in a sequence that satisfy a specified condition.
         /// </summary>
         /// <param name="predicate">A function to test each element for a condition.</param>
@@ -77,11 +53,48 @@ public static class CollectionExtensions
             if (predicate is null)
                 throw new ArgumentNullException(nameof(predicate));
 
-            return source
-                .Select(static (item, index) => (item, index))
-                .Where(x => predicate(x.item))
-                .Select(static x => x.index);
+            int index = 0;
+            foreach (T item in source)
+            {
+                if (predicate(item))
+                    yield return index;
+                index++;
+            }
+
+                //return source
+                //.Select(static (item, index) => (item, index))
+                //.Where(x => predicate(x.item))
+                //.Select(static x => x.index);
         }
+    }
+
+    /// <summary>
+    /// Returns the index of the last element in a sequence that satisfies a specified condition.
+    /// </summary>
+    /// <param name="predicate">A function to test each element for a condition.</param>
+    /// <param name="source">An <see cref="IEnumerable{T}" /> to search.</param>
+    /// <typeparam name="T">The type of the elements of the source.</typeparam>
+    /// <returns>The zero-based index of the last element that matches the predicate, or -1 if no such element is found.</returns>
+    /// <exception cref="ArgumentNullException">Thrown when <paramref name="source" /> or <paramref name="predicate" /> is <c>null</c>.</exception>
+    public static int LastIndexWhere<T>(this IEnumerable<T> source, Func<T, bool> predicate)
+    {
+        if (source is null)
+            throw new ArgumentNullException(nameof(source));
+        if (predicate is null)
+            throw new ArgumentNullException(nameof(predicate));
+
+        int index = 0;
+        IReadOnlyCollection<T> reverse = [ ..source.Reverse() ];
+        int count = reverse.Count;
+        foreach (T item in reverse)
+        {
+            if (predicate(item))
+            {
+                return count - 1 - index;
+            }
+            index++;
+        }
+        return -1;
     }
 
     /// <param name="first">The first sequence to compare.</param>
@@ -101,7 +114,7 @@ public static class CollectionExtensions
             if (second is null)
                 throw new ArgumentNullException(nameof(second));
 
-            IList<T> list = second.ToList();
+            IList<T> list = [ ..second ];
             foreach (T item in first)
             {
                 if (list.Count == 0)
@@ -131,7 +144,7 @@ public static class CollectionExtensions
             if (second is null)
                 throw new ArgumentNullException(nameof(second));
 
-            List<T> list = second.ToList();
+            List<T> list = [ ..second ];
             foreach (T x1 in first)
             {
                 if (list.Count == 0)
@@ -181,18 +194,42 @@ public static class CollectionExtensions
         if (collection is null)
             throw new ArgumentNullException(nameof(collection));
 
-        IEnumerable<T> itemsToAdd = collection.Except(target);
-
         if (target is List<T> list)
         {
-            list.AddRange(itemsToAdd);
+            list.AddRange(collection);
         }
         else
         {
-            foreach (T item in itemsToAdd)
+            foreach (T item in collection)
             {
                 target.Add(item);
             }
+        }
+    }
+
+    /// <param name="dictionary">The dictionary.</param>
+    extension<TKey, TValue>(IDictionary<TKey, TValue> dictionary)
+        where TKey : notnull
+    {
+        /// <summary>
+        /// Gets the value associated with the specified key, or the default value of <typeparamref name="TValue" /> when the key is not present.
+        /// </summary>
+        /// <param name="key">The key to locate.</param>
+        /// <returns>The value associated with the key, or the default value when the key is not present.</returns>
+        public TValue? GetValueOrDefault(TKey key)
+        {
+            return dictionary.GetValueOrDefault(key, default);
+        }
+
+        /// <summary>
+        /// Gets the value associated with the specified key, or the specified default value when the key is not present.
+        /// </summary>
+        /// <param name="key">The key to locate.</param>
+        /// <param name="defaultValue">The value to return when the key is not present.</param>
+        /// <returns>The value associated with the key, or <paramref name="defaultValue" /> when the key is not present.</returns>
+        public TValue? GetValueOrDefault(TKey key, TValue? defaultValue)
+        {
+            return dictionary.TryGetValue(key, out TValue? obj) ? obj : defaultValue;
         }
     }
 }

@@ -1,10 +1,9 @@
 ﻿using Diginsight.Logging;
 using Diginsight.Options;
 using Diginsight.Stringify;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
-using System.Collections.Concurrent;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
@@ -13,6 +12,9 @@ using System.Runtime.InteropServices;
 
 namespace Diginsight.Diagnostics;
 
+/// <summary>
+/// Represents an activity listener logic that emits activity lifecycle logs.
+/// </summary>
 public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
 {
     private static class CustomPropertyNames
@@ -22,6 +24,9 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         public const string EmittedStop = nameof(EmittedStop);
     }
 
+    /// <summary>
+    /// Represents an activity lifecycle log emitter that does not emit logs.
+    /// </summary>
     public static readonly ActivityLifecycleLogEmitter Noop = new (
         NullLoggerFactory.Instance,
         new ClassAwareOptionsMonitorExtension<DiginsightActivitiesOptions>(
@@ -31,9 +36,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         )
     );
 
-    // Logger cache to avoid CreateLogger allocation on every StartMethodActivity call
-    // Cache size is bounded by unique caller Types in the application (~50-200 typically)
-    private static readonly ConcurrentDictionary<Type, ILogger> LoggerCache = new();
+    private static readonly IDictionary<Type, ILogger> LoggerCache = new Dictionary<Type, ILogger>();
 
     private static readonly EventId StartActivityEventId = new (100, "StartActivity");
     private static readonly EventId StartMethodActivityEventId = new (110, "StartMethodActivity");
@@ -55,6 +58,16 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
     private IStringifyContextFactory StringifyContextFactory =>
         stringifyContextFactory ??= new StringifyContextFactoryBuilder().WithLoggerFactory(loggerFactory).Build();
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="ActivityLifecycleLogEmitter" /> class.
+    /// </summary>
+    /// <param name="loggerFactory">The logger factory used to create the loggers that emit activity lifecycle logs.</param>
+    /// <param name="activitiesOptionsMonitor">The options monitor for <see cref="DiginsightActivitiesOptions" />.</param>
+    /// <param name="stringifyContextFactory">The optional factory used to stringify activity tags and payloads.</param>
+    /// <param name="activityLoggingFilter">The optional filter that decides the log behavior for each activity.</param>
+    /// <remarks>
+    /// This class is designed to be either explicitly instantiated or instantiated through dependency injection.
+    /// </remarks>
     public ActivityLifecycleLogEmitter(
         ILoggerFactory loggerFactory,
         IOptionsMonitor<DiginsightActivitiesOptions> activitiesOptionsMonitor,
@@ -68,32 +81,29 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         fallbackLogger = loggerFactory.CreateLogger($"{typeof(ActivityLifecycleLogEmitter).Namespace!}.$Activity");
 
         this.stringifyContextFactory = stringifyContextFactory;
-
+        getExceptionPointers =
 #if NET
-        getExceptionPointers = Marshal.GetExceptionPointers;
+            Marshal.GetExceptionPointers;
 #else
-        getExceptionPointers = (Func<nint>?)typeof(Marshal).GetMethod("GetExceptionPointers", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
+            (Func<nint>?)typeof(Marshal).GetMethod("GetExceptionPointers", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static)
                 ?.CreateDelegate(typeof(Func<nint>), null)
             ?? (static () => 0);
 #endif
     }
 
-    private bool IsEmitted(Activity activity, bool isStopped)
+    private static bool IsEmitted(Activity activity, bool isStopped)
     {
         string customPropertyName = isStopped ? CustomPropertyNames.EmittedStop : CustomPropertyNames.EmittedStart;
-
-        // Lock-free: An Activity is started/stopped once per its lifecycle on a single logical flow,
-        // so concurrent calls to IsEmitted for the same activity+event are not expected.
-        // The only edge case is duplicate listener registration, which is already prevented by DI
-        // (TryAddSingleton + TryAddEnumerable in AddDiginsightCore).
-        // The original global emittedLock serialized ALL activities, causing 100+µs contention
-        // across unrelated concurrent requests — eliminated here.
-        if (activity.GetCustomProperty(customPropertyName) is not null) { return true; }
+        if (activity.GetCustomProperty(customPropertyName) is not null)
+        {
+            return true;
+        }
 
         activity.SetCustomProperty(customPropertyName, new object());
         return false;
     }
 
+    /// <inheritdoc />
     public void ActivityStarted(Activity activity)
     {
         if (IsEmitted(activity, false))
@@ -105,7 +115,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         {
             bool isStandalone;
             bool writeActionAsPrefix;
-            bool enablePayloadRendering;
+            bool enablePayloadLogging;
             bool enablePayloadTagging;
             ILogger textLogger;
             LogLevel logLevel;
@@ -130,7 +140,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
                     false,
                     out isStandalone,
                     out writeActionAsPrefix,
-                    out enablePayloadRendering,
+                    out enablePayloadLogging,
                     out enablePayloadTagging,
                     out textLogger,
                     out logLevel
@@ -147,22 +157,15 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
             void LogText(string format, params object?[] args)
             {
+#pragma warning disable CA2254
                 // ReSharper disable once TemplateIsNotCompileTimeConstantProblem
                 textLogger.Log(logLevel, eventId, ComposeLogFormat(format), args);
+#pragma warning restore CA2254
             }
 
-            // Determine if any consumer needs the payload:
-            // - tagging needs it for SetTag (OTel spans)
-            // - rendering needs it for log text (only if the logger will actually emit)
-            bool needsLogging = enablePayloadRendering && textLogger.IsEnabled(logLevel);
-            bool needsPayloadEval = enablePayloadTagging || needsLogging;
-
-            if (!needsPayloadEval)
+            if (!enablePayloadLogging && !enablePayloadTagging)
             {
-                if (textLogger.IsEnabled(logLevel))
-                {
-                    LogText(isStandalone ? "{ActivityName}" : "{ActivityName}()", activityName);
-                }
+                LogText(isStandalone ? "{ActivityName}" : "{ActivityName}()", activityName);
                 return;
             }
 
@@ -175,10 +178,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
 
             if (inputs is null)
             {
-                if (textLogger.IsEnabled(logLevel))
-                {
-                    LogText(isStandalone ? "{ActivityName}" : "{ActivityName}()", activityName);
-                }
+                LogText(isStandalone ? "{ActivityName}" : "{ActivityName}()", activityName);
                 return;
             }
 
@@ -195,13 +195,9 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
                 }
             }
 
-            if (needsLogging)
+            if (enablePayloadLogging)
             {
                 LogText("{ActivityName}({Inputs})", activityName, inputsAsString);
-            }
-            else if (textLogger.IsEnabled(logLevel))
-            {
-                LogText(isStandalone ? "{ActivityName}" : "{ActivityName}()", activityName);
             }
         }
         catch (Exception exception)
@@ -210,6 +206,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         }
     }
 
+    /// <inheritdoc />
     public void ActivityStopped(Activity activity)
     {
         if (IsEmitted(activity, true))
@@ -221,7 +218,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         {
             bool isStandalone;
             bool writeActionAsPrefix;
-            bool enablePayloadRendering;
+            bool enablePayloadLogging;
             bool enablePayloadTagging;
             ILogger textLogger;
             LogLevel logLevel;
@@ -244,7 +241,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
                     true,
                     out isStandalone,
                     out writeActionAsPrefix,
-                    out enablePayloadRendering,
+                    out enablePayloadLogging,
                     out enablePayloadTagging,
                     out textLogger,
                     out logLevel
@@ -264,14 +261,18 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
 
             bool faulted = IsFaulted();
 
-            // Determine if any consumer needs the payload:
-            // - tagging needs it for SetTag (OTel spans)
-            // - rendering needs it for log text (only if the logger will actually emit)
-            bool needsLogging = enablePayloadRendering && textLogger.IsEnabled(logLevel);
-            bool needsPayloadEval = !faulted && (enablePayloadTagging || needsLogging);
-
-            string? outputAsString = needsPayloadEval ? LogOutput() : null;
-            string? namedOutputsAsString = needsPayloadEval ? LogNamedOutputs() : null;
+            string? outputAsString;
+            string? namedOutputsAsString;
+            if (!faulted && (enablePayloadLogging || enablePayloadTagging))
+            {
+                outputAsString = LogOutput();
+                namedOutputsAsString = LogNamedOutputs();
+            }
+            else
+            {
+                outputAsString = null;
+                namedOutputsAsString = null;
+            }
 
             string? LogOutput()
             {
@@ -290,10 +291,12 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
                 }
 
                 string outputAsString0 = StringifyContextFactory.Stringify(output);
+
                 if (enablePayloadTagging)
                 {
                     activity.SetTag("output", outputAsString0);
                 }
+
                 return outputAsString0;
             }
 
@@ -316,42 +319,34 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
                 return namedOutputsAsString0;
             }
 
-            if (textLogger.IsEnabled(logLevel))
+            EventId eventId = isStandalone ? EndActivityEventId : EndMethodActivityEventId;
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            void LogText(string format, params object?[] args)
             {
-                EventId eventId = isStandalone ? EndActivityEventId : EndMethodActivityEventId;
+#pragma warning disable CA2254
+                // ReSharper disable once TemplateIsNotCompileTimeConstantProblem
+                textLogger.Log(logLevel, eventId, ComposeLogFormat(format), args);
+#pragma warning restore CA2254
+            }
 
-                [MethodImpl(MethodImplOptions.AggressiveInlining)]
-                void LogText(string format, params object?[] args)
-                {
-                    // ReSharper disable once TemplateIsNotCompileTimeConstantProblem
-                    textLogger.Log(logLevel, eventId, ComposeLogFormat(format), args);
-                }
-
-                if (!needsLogging)
-                {
+            switch (outputAsString, namedOutputsAsString, enablePayloadLogging)
+            {
+                case (null, null, _) or (_, _, false):
                     LogText(faulted ? "{ActivityName} ‼" : "{ActivityName}", activityName);
-                }
-                else
-                {
-                    switch (outputAsString, namedOutputsAsString)
-                    {
-                        case (null, null):
-                            LogText(faulted ? "{ActivityName} ‼" : "{ActivityName}", activityName);
-                            break;
+                    break;
 
-                        case (not null, null):
-                            LogText("{ActivityName} => {Output}", activityName, outputAsString);
-                            break;
+                case (not null, null, _):
+                    LogText("{ActivityName} => {Output}", activityName, outputAsString);
+                    break;
 
-                        case (null, not null):
-                            LogText("{ActivityName} [=> {NamedOutputs}]", activityName, namedOutputsAsString);
-                            break;
+                case (null, not null, _):
+                    LogText("{ActivityName} [=> {NamedOutputs}]", activityName, namedOutputsAsString);
+                    break;
 
-                        case (not null, not null):
-                            LogText("{ActivityName} => {Output} [=> {NamedOutputs}]", activityName, outputAsString, namedOutputsAsString);
-                            break;
-                    }
-                }
+                case (not null, not null, _):
+                    LogText("{ActivityName} => {Output} [=> {NamedOutputs}]", activityName, outputAsString, namedOutputsAsString);
+                    break;
             }
         }
         catch (Exception exception)
@@ -415,8 +410,9 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         callerType = activity.GetCallerType();
 
         activitiesOptions = activitiesOptionsMonitor.CurrentValue;
-        LogBehavior candidateBehavior = activityLoggingFilter?.GetLogBehavior(activity) ?? activitiesOptions.LogBehavior;
-        behavior = activity.Parent?.GetLogBehavior() == LogBehavior.Truncate ? LogBehavior.Truncate : candidateBehavior;
+        behavior = activity.Parent?.GetLogBehavior() == LogBehavior.Truncate
+            ? LogBehavior.Truncate
+            : activityLoggingFilter?.GetLogBehavior(activity) ?? activitiesOptions.LogBehavior;
     }
 
     private void ExtractLoggingInfo2(
@@ -427,7 +423,7 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         bool isStop,
         out bool isStandalone,
         out bool writeActionAsPrefix,
-        out bool enablePayloadRendering,
+        out bool enablePayloadLogging,
         out bool enablePayloadTagging,
         out ILogger textLogger,
         out LogLevel logLevel
@@ -447,18 +443,17 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
             _ => throw new InvalidOperationException($"Invalid '{ActivityCustomPropertyNames.IsStandalone}' in activity"),
         };
 
-        // Logger caching: Use two-parameter GetOrAdd for netstandard2.0 compatibility
-        // The three-parameter overload (with state parameter) is only available in .NET 5+
-        ILogger MakeInnerLogger() => providedLogger ?? (callerType is not null 
-            ? LoggerCache.GetOrAdd(callerType, type => loggerFactory.CreateLogger(type))
-            : fallbackLogger);
+        ILogger MakeInnerLogger() => providedLogger
+            ?? (callerType is not null
+                ? LoggerCache.TryGetValue(callerType, out ILogger? logger) ? logger : LoggerCache[callerType] = loggerFactory.CreateLogger(callerType)
+                : fallbackLogger);
 
         textLogger = behavior == LogBehavior.Show
             ? new ActivityLogger(MakeInnerLogger(), activity, isStop ? activity.Duration : null)
             : NullLogger.Instance;
 
         writeActionAsPrefix = activitiesOptions.WriteActivityActionAsPrefix;
-        enablePayloadRendering = activitiesOptions.EnablePayloadRendering;
+        enablePayloadLogging = activitiesOptions.EnablePayloadLogging;
         enablePayloadTagging = activitiesOptions.EnablePayloadTagging;
 
         logLevel = activity.GetCustomProperty(ActivityCustomPropertyNames.LogLevel) switch
@@ -518,9 +513,18 @@ public sealed class ActivityLifecycleLogEmitter : IActivityListenerLogic
         }
     }
 
+    /// <summary>
+    /// Represents log metadata for activity lifecycle logging.
+    /// </summary>
     public interface ILogMetadata : Logging.ILogMetadata
     {
+        /// <summary>
+        /// Gets the activity associated with the log entry.
+        /// </summary>
         Activity Activity { get; }
+        /// <summary>
+        /// Gets the activity duration associated with the log entry.
+        /// </summary>
         TimeSpan? Duration { get; }
     }
 

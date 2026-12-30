@@ -6,21 +6,25 @@ using System.Runtime.CompilerServices;
 
 namespace Diginsight.Runtime;
 
+/// <summary>
+/// Provides runtime utilities for caller identification and heuristic size calculation.
+/// </summary>
 public static class RuntimeUtils
 {
     private static readonly Type AsyncMethodBuilderCoreType = Type.GetType("System.Runtime.CompilerServices.AsyncMethodBuilderCore")!;
 
-    private static readonly ConcurrentDictionary<MethodBase, Type> CallerTypeCache = new();
-    private static readonly ConcurrentDictionary<MethodBase, (string, string?)> CallerNameCache = new();
+    private static readonly ConcurrentDictionary<MethodBase, Type> CallerTypeCache = new ();
+    private static readonly ConcurrentDictionary<MethodBase, (string, string?)> CallerNameCache = new ();
 
     /// <summary>
-    /// Gets the list of heuristic size providers.
+    /// The list of heuristic size providers.
     /// </summary>
     /// <remarks>
     /// Developers can add custom heuristic size providers to this list to provide custom size calculation logic for specific types.
     /// </remarks>
     public static IList<IHeuristicSizeProvider> HeuristicSizeProviders { get; } = new List<IHeuristicSizeProvider>();
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
     private static MethodBase FindMethod(int skipMethods)
     {
         int maxFrames = new StackTrace().FrameCount;
@@ -46,9 +50,9 @@ public static class RuntimeUtils
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static Type GetCallerType(int stackDepth = 1)
     {
-        //if (stackDepth < 0) { throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth"); }
-        MethodBase method = FindMethod(stackDepth);
-        return ResolveCallerType(method);
+        return stackDepth < 0
+            ? throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth")
+            : ResolveCallerType(FindMethod(stackDepth));
     }
 
     /// <summary>
@@ -60,27 +64,33 @@ public static class RuntimeUtils
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static (string Member, string? LocalFunction) GetCallerName(int stackDepth = 1)
     {
-        //if (stackDepth < 0) { throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth"); }
-        MethodBase method = FindMethod(stackDepth);
-        return ResolveCallerName(method);
+        return stackDepth < 0
+            ? throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth")
+            : ResolveCallerName(FindMethod(stackDepth));
     }
 
     /// <summary>
-    /// Gets both the declaring <see cref="Type" /> and local function name of the <paramref name="stackDepth" />-th caller method
-    /// using a single stack walk. This is more efficient than calling <see cref="GetCallerType" /> and <see cref="GetCallerName" />
-    /// separately, which would each perform an independent stack walk.
+    /// Gets both the declaring <see cref="Type" /> and name of the <paramref name="stackDepth" />-th caller method.
     /// </summary>
+    /// <remarks>
+    /// This is more efficient than calling <see cref="GetCallerType" /> and <see cref="GetCallerName" />
+    /// separately, which would each perform an independent stack walk.
+    /// </remarks>
     /// <param name="stackDepth">The depth in the call stack to look for the caller method.</param>
-    /// <returns>A tuple containing the caller type and the local function name (if any).</returns>
+    /// <returns>A tuple containing the caller type, the member name and the local function name (if any).</returns>
     /// <exception cref="ArgumentOutOfRangeException">Thrown when <paramref name="stackDepth" /> is negative.</exception>
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static (Type CallerType, string? LocalFunction) GetCallerInfo(int stackDepth = 1)
+    public static (Type CallerType, string Member, string? LocalFunction) GetCallerInfo(int stackDepth = 1)
     {
-        //if (stackDepth < 0) { throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth"); }
+        if (stackDepth < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stackDepth), "Negative stack depth");
+        }
+
         MethodBase method = FindMethod(stackDepth);
         Type callerType = ResolveCallerType(method);
-        string? localFunction = ResolveCallerName(method).LocalFunction;
-        return (callerType, localFunction);
+        (string member, string? localFunction) = ResolveCallerName(method);
+        return (callerType, member, localFunction);
     }
 
     private static Type ResolveCallerType(MethodBase method)
@@ -132,11 +142,12 @@ public static class RuntimeUtils
             ReadOnlySpan<char> span = (methodName == "MoveNext" ? innerDeclaringTypeName[..^2] : methodName).AsSpan();
 
             int closeAngleIndex = span.IndexOf('>');
-#if NET || NETSTANDARD2_1_OR_GREATER
-            memberName = new string(span[(span.LastIndexOf('<') + 1)..closeAngleIndex]);
-#else
-            memberName = new string(span[(span.LastIndexOf('<') + 1) ..closeAngleIndex].ToArray());
+            memberName = new string(
+                span[(span.LastIndexOf('<') + 1) ..closeAngleIndex]
+#if !(NET || NETSTANDARD2_1_OR_GREATER)
+                    .ToArray()
 #endif
+            );
 
             span = span[(closeAngleIndex + 1)..];
             switch (span[0])
@@ -147,11 +158,12 @@ public static class RuntimeUtils
 
                 case 'g':
                     span = span[3..span.IndexOf('|')];
-#if NET || NETSTANDARD2_1_OR_GREATER
-                    localFunctionName = new string(span);
-#else
-                    localFunctionName = new string(span.ToArray());
+                    localFunctionName = new string(
+                        span
+#if !(NET || NETSTANDARD2_1_OR_GREATER)
+                            .ToArray()
 #endif
+                    );
                     break;
 
                 default:

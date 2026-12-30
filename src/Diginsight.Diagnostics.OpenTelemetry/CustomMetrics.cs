@@ -3,23 +3,48 @@ using System.Diagnostics.Metrics;
 
 namespace Diginsight.Diagnostics;
 
-#if NET7_0_OR_GREATER
-public interface ICustomMetrics<TSelf>
+/// <summary>
+/// Represents a contract for custom metric metadata exposed to OpenTelemetry.
+/// </summary>
+/// <typeparam name="TSelf">The custom metrics type.</typeparam>
+public
+#if NET
+    interface ICustomMetrics<TSelf>
     where TSelf : ICustomMetrics<TSelf>
-{
-    public static Meter Meter => new (TSelf.ObservabilityName);
-
-    public static abstract string ObservabilityName { get; }
-
-    public static virtual (string InstrumentName, MetricStreamConfiguration MetricStreamConfiguration)[] Views => [ ];
-}
 #else
-public abstract class CustomMetrics
-{
-    public Meter Meter => new (ObservabilityName);
-
-    public abstract string ObservabilityName { get; }
-
-    public virtual (string InstrumentName, MetricStreamConfiguration MetricStreamConfiguration)[] Views => [ ];
-}
+    abstract class CustomMetrics
 #endif
+{
+    /// <summary>
+    /// Gets the meter used to publish custom metrics.
+    /// </summary>
+    public
+#if NET
+        static
+#endif
+        Meter Meter => new (
+#if NET
+        TSelf.ObservabilityName
+#else
+        ObservabilityName
+#endif
+    );
+
+    /// <summary>
+    /// Gets the observability name used as the meter name.
+    /// </summary>
+    public
+#if NET
+        static
+#endif
+        abstract string ObservabilityName { get; }
+
+    /// <summary>
+    /// Gets the metric stream configurations associated with instruments.
+    /// </summary>
+    public
+#if NET
+        static
+#endif
+        virtual (string InstrumentName, MetricStreamConfiguration MetricStreamConfiguration)[] Views => [ ];
+}

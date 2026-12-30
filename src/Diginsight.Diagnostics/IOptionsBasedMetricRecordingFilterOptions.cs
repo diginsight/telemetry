@@ -1,7 +1,12 @@
 namespace Diginsight.Diagnostics;
 
+/// <summary>
+/// Represents options for options-based metric recording filtering.
+/// </summary>
 public interface IOptionsBasedMetricRecordingFilterOptions
 {
-    string? MetricName { get; set; }
-    IDictionary<string, bool> ActivityNames { get; set; }
+    /// <summary>
+    /// Gets the activity name patterns mapped to metric recording decisions.
+    /// </summary>
+    IReadOnlyDictionary<string, bool> ActivityNames { get; }
 }

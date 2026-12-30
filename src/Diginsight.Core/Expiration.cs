@@ -11,14 +11,10 @@ public readonly struct Expiration
         , IEquatable<Expiration>
 #if NET
         , ISpanFormattable
+        , IUtf8SpanFormattable
+        , ISpanParsable<Expiration>
 #else
         , IFormattable
-#endif
-#if NET8_0_OR_GREATER
-        , IUtf8SpanFormattable
-#endif
-#if NET7_0_OR_GREATER
-        , ISpanParsable<Expiration>
 #endif
 {
     /// <summary>
@@ -77,8 +73,8 @@ public readonly struct Expiration
     /// <inheritdoc />
     public bool Equals(Expiration other)
     {
-        return IsNever && other.IsNever ||
-            !IsNever && !other.IsNever && underlying.Equals(other.underlying);
+        return (IsNever && other.IsNever) ||
+            (!IsNever && !other.IsNever && underlying.Equals(other.underlying));
     }
 
     /// <inheritdoc />
@@ -128,9 +124,7 @@ public readonly struct Expiration
             return false;
         }
     }
-#endif
 
-#if NET8_0_OR_GREATER
     /// <inheritdoc/>
     public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {

@@ -1,0 +1,12 @@
+{
+    "hooks": {
+        "PostToolUse": [
+            {
+                "type": "command",
+                "command": "pwsh -NoProfile -File .github/hooks/scripts/pe-check-status-markers.ps1 -SinceMinutes 10 -AsHookResponse",
+                "windows": "powershell -NoProfile -ExecutionPolicy Bypass -File .github/hooks/scripts/pe-check-status-markers.ps1 -SinceMinutes 10 -AsHookResponse",
+                "timeout": 30
+            }
+        ]
+    }
+}

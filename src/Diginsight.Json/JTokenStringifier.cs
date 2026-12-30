@@ -39,9 +39,17 @@ internal sealed class JTokenStringifier : IStringifier
             {
                 stringifyContext.AppendEnumerator(
                     enumerator,
-                    (sc, e) => { e.Current.Accept(this, sc); },
+                    (sc, e) =>
+                    {
+#if NET
+                        e.Current
+#else
+                        e.Current!
+#endif
+                            .Accept(this, sc);
+                    },
                     stringifyContext.CountCollectionItems(),
-                    ","
+                    StringifyTokens.Separator1
                 );
             }
             stringifyContext.AppendDirect(']');
@@ -56,9 +64,17 @@ internal sealed class JTokenStringifier : IStringifier
             {
                 stringifyContext.AppendEnumerator(
                     enumerator,
-                    (sc, e) => { e.Current.Accept(this, sc); },
+                    (sc, e) =>
+                    {
+#if NET
+                        e.Current
+#else
+                        e.Current!
+#endif
+                            .Accept(this, sc);
+                    },
                     stringifyContext.CountCollectionItems(),
-                    ","
+                    StringifyTokens.Separator1
                 );
             }
             stringifyContext.AppendDirect(')');
@@ -73,9 +89,17 @@ internal sealed class JTokenStringifier : IStringifier
             {
                 stringifyContext.AppendEnumerator(
                     enumerator,
-                    (sc, e) => { e.Current.Accept(this, sc); },
+                    (sc, e) =>
+                    {
+#if NET
+                        e.Current
+#else
+                        e.Current!
+#endif
+                            .Accept(this, sc);
+                    },
                     stringifyContext.CountDictionaryItems(),
-                    ","
+                    StringifyTokens.Separator1
                 );
             }
             stringifyContext.AppendDirect('}');
@@ -86,7 +110,7 @@ internal sealed class JTokenStringifier : IStringifier
         public StringifyContext Visit(JProperty jproperty, StringifyContext stringifyContext)
         {
             stringifyContext
-                .AppendDirect(new JValue(jproperty.Name).ToString(Formatting.None))
+                .AppendDirect(JsonConvert.SerializeObject(jproperty.Name, Formatting.None))
                 .AppendDirect(':');
 
             return jproperty.Value.Accept(this, stringifyContext);

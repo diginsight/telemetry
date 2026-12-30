@@ -1,37 +1,41 @@
-﻿using Diginsight.Options;
+﻿using Diginsight.Analyzers;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 
 namespace Diginsight.Diagnostics;
 
+/// <summary>
+/// Represents an activity lifecycle logging filter based on activity options.
+/// </summary>
+[NonSealed]
 public class OptionsBasedActivityLoggingFilter : IActivityLoggingFilter
 {
-    private readonly IClassAwareOptions<DiginsightActivitiesOptions> activitiesOptions;
+    private readonly IOptionsMonitor<DiginsightActivitiesOptions> activitiesOptionsMonitor;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="OptionsBasedActivityLoggingFilter" /> class.
+    /// </summary>
+    /// <param name="activitiesOptionsMonitor">The options monitor for <see cref="DiginsightActivitiesOptions" />.</param>
+    /// <remarks>
+    /// This class is designed to be either explicitly instantiated, instantiated through dependency injection, or derived.
+    /// </remarks>
     public OptionsBasedActivityLoggingFilter(
-        IClassAwareOptions<DiginsightActivitiesOptions> activitiesOptions
+        IOptionsMonitor<DiginsightActivitiesOptions> activitiesOptionsMonitor
     )
     {
-        this.activitiesOptions = activitiesOptions;
+        this.activitiesOptionsMonitor = activitiesOptionsMonitor;
     }
 
+    /// <inheritdoc />
     public virtual LogBehavior? GetLogBehavior(Activity activity)
     {
         string activitySourceName = activity.Source.Name;
         string activityName = activity.OperationName;
 
-        LogBehavior? maxBehavior = null;
-        foreach (var kvp in ((IDiginsightActivitiesLogOptions)activitiesOptions.Get(activity.GetCallerType())).ActivityNames)
-        {
-            if (ActivityUtils.FullNameMatchesPattern(activitySourceName, activityName, kvp.Key))
-            {
-                // Track maximum LogBehavior value
-                if (maxBehavior == null || kvp.Value > maxBehavior.Value)
-                {
-                    maxBehavior = kvp.Value;
-                }
-            }
-        }
-
-        return maxBehavior;
+        return ((IDiginsightActivitiesLogOptions)activitiesOptionsMonitor.CurrentValue)
+            .ActivityNames
+            .Where(x => ActivityUtils.FullNameMatchesPattern(activitySourceName, activityName, x.Key))
+            .Select(static x => (LogBehavior?)x.Value)
+            .Max();
     }
 }

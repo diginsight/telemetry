@@ -1,454 +1,21 @@
 ﻿using Diginsight.Runtime;
 using Microsoft.Extensions.Logging;
-using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Diginsight.Diagnostics;
 
+/// <summary>
+/// Provides extension methods for creating rich <see cref="Activity" /> instances from <see cref="ActivitySource" /> instances.
+/// </summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public static class ActivitySourceExtensions
+public static partial class ActivitySourceExtensions
 {
-    private static readonly ConcurrentDictionary<(Type, string, string?), string> ActivityNameCache = new();
-
+    /// <param name="activitySource">The activity source to work with.</param>
     extension(ActivitySource activitySource)
     {
-        // ── Generic overloads: caller provides type explicitly, no stack walk needed ──
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity<TCallerType>(
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity<TCallerType>(
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity<TCallerType>(
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity<TCallerType>(
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity<TCallerType>(
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity<TCallerType>(
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity<TCallerType>(
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity<TCallerType>(
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity<TCallerType>(
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity<TCallerType>(
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity<TCallerType>(
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity<TCallerType>(
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, false, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity<TCallerType>(
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity<TCallerType>(
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity<TCallerType>(
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity<TCallerType>(
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, true, typeof(TCallerType), null);
-        }
-
-        // ── Type-based overloads: caller passes Type explicitly, no stack walk needed ──
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity(
-            Type callerType,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity(
-            Type callerType,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity(
-            Type callerType,
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateRichActivity(
-            Type callerType,
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity(
-            Type callerType,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity(
-            Type callerType,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity(
-            Type callerType,
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartRichActivity(
-            Type callerType,
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity(
-            Type callerType,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity(
-            Type callerType,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity(
-            Type callerType,
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? CreateMethodActivity(
-            Type callerType,
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity(
-            Type callerType,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity(
-            Type callerType,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity(
-            Type callerType,
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public Activity? StartMethodActivity(
-            Type callerType,
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, true, callerType, null);
-        }
-
+        [MethodImpl(MethodImplOptions.NoInlining)]
         private Activity? CoreCreateRichActivity(
             ILogger? logger,
             Func<object>? makeInputs,
@@ -456,11 +23,16 @@ public static class ActivitySourceExtensions
             bool isStandalone,
             ActivityKind activityKind,
             LogLevel? logLevel,
-            bool start,
-            Type callerType,
-            string? localFunctionName
+            bool start
         )
         {
+            if (!activitySource.HasListeners())
+            {
+                return null;
+            }
+
+            Type callerType = RuntimeUtils.GetCallerType(2);
+
             string finalActivityName;
             if (isStandalone)
             {
@@ -468,273 +40,47 @@ public static class ActivitySourceExtensions
             }
             else
             {
-                finalActivityName = ActivityNameCache.GetOrAdd(
-                    (callerType, activityNameHint, localFunctionName),
-                    static key =>
-                    {
-                        var (ct, hint, lfn) = key;
-                        string suffix = lfn switch
-                        {
-                            "" => $"{hint}+<anon>",
-                            not null => $"{hint}+{lfn}",
-                            null => hint,
-                        };
-                        return $"{ct.Name}.{suffix}";
-                    });
+                string? localFunctionName = RuntimeUtils.GetCallerName(2).LocalFunction;
+                string fullCallerMemberName = localFunctionName switch
+                {
+                    "" => $"{activityNameHint}+<anon>",
+                    not null => $"{activityNameHint}+{localFunctionName}",
+                    null => activityNameHint,
+                };
+                finalActivityName = $"{callerType.Name}.{fullCallerMemberName}";
             }
 
-            Activity? activity = activitySource.CreateActivity(finalActivityName, activityKind);
-            if (activity is null) { return null; }
-            
+            return activitySource.CoreCreateRichActivity(logger, makeInputs, finalActivityName, callerType, isStandalone, activityKind, logLevel, start);
+        }
+
+        private Activity? CoreCreateRichActivity(
+            ILogger? logger,
+            Func<object>? makeInputs,
+            string activityName,
+            Type callerType,
+            bool isStandalone,
+            ActivityKind activityKind,
+            LogLevel? logLevel,
+            bool start
+        )
+        {
+            if (activitySource.CreateActivity(activityName, activityKind) is not { } activity)
+            {
+                return null;
+            }
+
             activity.SetCustomProperty(ActivityCustomPropertyNames.Logger, logger);
             activity.SetCustomProperty(ActivityCustomPropertyNames.LogLevel, logLevel);
             activity.SetCustomProperty(ActivityCustomPropertyNames.MakeInputs, makeInputs);
             activity.SetCustomProperty(ActivityCustomPropertyNames.CallerType, callerType);
             activity.SetCustomProperty(ActivityCustomPropertyNames.IsStandalone, isStandalone);
-            if (start) { activity.Start(); }
-            
+
+            if (start)
+            {
+                activity.Start();
+            }
+
             return activity;
         }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateRichActivity(
-        string activityName,
-        object inputs,
-        ActivityKind activityKind = ActivityKind.Internal,
-        LogLevel? logLevel = null
-    )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateRichActivity(
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateRichActivity(
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateRichActivity(
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, false, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartRichActivity(
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(null, () => inputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartRichActivity(
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(null, makeInputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartRichActivity(
-            ILogger logger,
-            string activityName,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartRichActivity(
-            ILogger logger,
-            string activityName,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            Type callerType = RuntimeUtils.GetCallerType(1);
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, activityName, true, activityKind, logLevel, true, callerType, null);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateMethodActivity(
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, false, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateMethodActivity(
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, false, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateMethodActivity(
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, false, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? CreateMethodActivity(
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, false, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartMethodActivity(
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(null, () => inputs, callerMemberName, false, activityKind, logLevel, true, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartMethodActivity(
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(null, makeInputs, callerMemberName, false, activityKind, logLevel, true, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartMethodActivity(
-            ILogger logger,
-            object inputs,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-            if (inputs is null) { throw new ArgumentNullException(nameof(inputs)); }
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(logger, () => inputs, callerMemberName, false, activityKind, logLevel, true, callerType, localFunctionName);
-        }
-
-        [MethodImpl(MethodImplOptions.NoInlining)]
-        public Activity? StartMethodActivity(
-            ILogger logger,
-            Func<object>? makeInputs = null,
-            ActivityKind activityKind = ActivityKind.Internal,
-            LogLevel? logLevel = null,
-            [CallerMemberName] string callerMemberName = ""
-        )
-        {
-            if (!activitySource.HasListeners()) return null;
-
-            var (callerType, localFunctionName) = RuntimeUtils.GetCallerInfo(1);
-            return activitySource.CoreCreateRichActivity(logger, makeInputs, callerMemberName, false, activityKind, logLevel, true, callerType, localFunctionName);
-        }
-
     }
 }

@@ -1,51 +1,42 @@
-using Diginsight.Options;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Diagnostics.Metrics;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using System.Diagnostics;
 using System.Diagnostics.Metrics;
 
 namespace Diginsight.Diagnostics;
 
+/// <summary>
+/// Represents an activity listener logic that records span duration metrics.
+/// </summary>
 public sealed class SpanDurationMetricRecorder : IActivityListenerLogic
 {
     private readonly ILogger logger;
-    private readonly IClassAwareOptions<DiginsightActivitiesOptions> activitiesOptions;
+    private readonly IOptionsMonitor<DiginsightActivitiesOptions> activitiesOptionsMonitor;
+    private readonly Lazy<Histogram<double>> metricLazy;
     private readonly IMetricRecordingFilter? recordingFilter;
     private readonly IMetricRecordingEnricher? recordingEnricher;
-    private readonly Lazy<Histogram<double>> metricLazy;
 
+    /// <summary>
+    /// DI constructor.
+    /// </summary>
     public SpanDurationMetricRecorder(
-        IServiceProvider serviceProvider,
         ILogger<SpanDurationMetricRecorder> logger,
-        IClassAwareOptions<DiginsightActivitiesOptions> activitiesOptions,
+        IOptionsMonitor<DiginsightActivitiesOptions> activitiesOptionsMonitor,
         IMeterFactory meterFactory,
         IMetricRecordingFilter? recordingFilter = null,
         IMetricRecordingEnricher? recordingEnricher = null
     )
     {
         this.logger = logger;
-        this.activitiesOptions = activitiesOptions;
-        var activitiesConfig = this.activitiesOptions.Value;
-        var metricName = "diginsight.span_duration";
-
+        this.activitiesOptionsMonitor = activitiesOptionsMonitor;
         this.recordingFilter = recordingFilter;
         this.recordingEnricher = recordingEnricher;
 
-        var metricFilter = serviceProvider.GetNamedService<IMetricRecordingFilter>(metricName);
-        if (metricFilter != null) { this.recordingFilter = metricFilter; }
-
-        var metricEnricher = serviceProvider.GetNamedService<IMetricRecordingEnricher>(metricName);
-        if (metricEnricher != null) { this.recordingEnricher = metricEnricher; }
-
+        IMetricRecordingOptions metricOptions = activitiesOptionsMonitor.CurrentValue;
         metricLazy = new Lazy<Histogram<double>>(
-            () =>
-            {
-                IMetricRecordingOptions metricOptions = activitiesOptions.Value;
-                return meterFactory
-                    .Create(metricOptions.MeterName)
-                    .CreateHistogram<double>(metricOptions.MetricName, "ms", metricOptions.MetricDescription);
-            }
+            () => meterFactory
+                .Create(metricOptions.MeterName)
+                .CreateHistogram<double>(metricOptions.MetricName, "ms", metricOptions.MetricDescription)
         );
     }
 
@@ -60,9 +51,9 @@ public sealed class SpanDurationMetricRecorder : IActivityListenerLogic
         try
         {
             Histogram<double> metric = metricLazy.Value;
-            IMetricRecordingOptions metricOptions = activitiesOptions.Get(activity.GetCallerType());
+            bool record = ((IMetricRecordingOptions)activitiesOptionsMonitor.CurrentValue).Record;
 
-            if (!(recordingFilter?.ShouldRecord(activity, metric) ?? metricOptions.Record))
+            if (!(recordingFilter?.ShouldRecord(activity, metric) ?? record))
                 return;
 
             Tag nameTag = new ("span_name", activityName);

@@ -92,12 +92,12 @@ internal sealed class MemberInfoStringifier : IMemberInfoStringifier
                             enumerator,
                             static (sc1, e) => { sc1.AppendDirect(e.Current.ToStringInvariant()); },
                             AllottedCounter.Unlimited,
-                            ","
+                            StringifyTokens.Separator1
                         );
                     }
                     else
                     {
-                        sc.AppendDirect(new string(',', type.GetArrayRank() - 1));
+                        sc.AppendDirect(new string(StringifyTokens.Separator, type.GetArrayRank() - 1));
                     }
                 }
             );
@@ -142,9 +142,19 @@ internal sealed class MemberInfoStringifier : IMemberInfoStringifier
                     using IEnumerator<Type> enumerator = itemTypes.AsEnumerable().GetEnumerator();
                     sc.AppendEnumerator(
                         enumerator,
-                        (ac1, e) => { Append(e.Current, ac1); },
+                        (ac1, e) =>
+                        {
+                            Append(
+#if NET
+                                e.Current,
+#else
+                                e.Current!,
+#endif
+                                ac1
+                            );
+                        },
                         AllottedCounter.Unlimited,
-                        ","
+                        StringifyTokens.Separator1
                     );
                 }
             );
@@ -161,16 +171,26 @@ internal sealed class MemberInfoStringifier : IMemberInfoStringifier
                     {
                         if (type.IsGenericTypeDefinition)
                         {
-                            sc.AppendDirect(new string(',', type.GetGenericArguments().Length - 1));
+                            sc.AppendDirect(new string(StringifyTokens.Separator, type.GetGenericArguments().Length - 1));
                         }
                         else
                         {
                             using IEnumerator<Type> enumerator = type.GetGenericArguments().AsEnumerable().GetEnumerator();
                             sc.AppendEnumerator(
                                 enumerator,
-                                (ac1, e) => { Append(e.Current, ac1); },
+                                (ac1, e) =>
+                                {
+                                    Append(
+#if NET
+                                        e.Current,
+#else
+                                        e.Current!,
+#endif
+                                        ac1
+                                    );
+                                },
                                 AllottedCounter.Unlimited,
-                                ","
+                                StringifyTokens.Separator1
                             );
                         }
                     }
@@ -218,7 +238,17 @@ internal sealed class MemberInfoStringifier : IMemberInfoStringifier
                     using IEnumerator<ParameterInfo> enumerator = ((IReadOnlyList<ParameterInfo>)parameters).GetEnumerator();
                     sc.AppendEnumerator(
                         enumerator,
-                        (ac1, e) => { Append(e.Current, ac1); },
+                        (ac1, e) =>
+                        {
+                            Append(
+#if NET
+                                e.Current,
+#else
+                                e.Current!,
+#endif
+                                ac1
+                            );
+                        },
                         AllottedCounter.Count(stringifyContext.VariableConfiguration.EffectiveMaxMethodParameterCount)
                     );
                 }

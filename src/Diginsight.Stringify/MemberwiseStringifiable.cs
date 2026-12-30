@@ -2,10 +2,19 @@
 
 namespace Diginsight.Stringify;
 
+/// <summary>
+/// Represents an attribute- and reflection-based stringifiable value that appends selected members of an object.
+/// </summary>
 public sealed class MemberwiseStringifiable : ReflectionStringifiable
 {
     private readonly IStringifyTypeContractAccessor contractAccessor;
 
+    /// <summary>
+    /// Initializes a new instance of the <see cref="MemberwiseStringifiable" /> class.
+    /// </summary>
+    /// <param name="obj">The object to stringify.</param>
+    /// <param name="helper">The reflection stringify helper.</param>
+    /// <param name="contractAccessor">The contract accessor.</param>
     public MemberwiseStringifiable(
         object obj,
         IReflectionStringifyHelper helper,
@@ -16,6 +25,7 @@ public sealed class MemberwiseStringifiable : ReflectionStringifiable
         this.contractAccessor = contractAccessor;
     }
 
+    /// <inheritdoc />
     protected override StringifyAppender[] MakeAppenders(Type type)
     {
         IEnumerable<(StringifyAppender, int)> MakeAppendersWithOrder<TMember>(
@@ -48,7 +58,7 @@ public sealed class MemberwiseStringifiable : ReflectionStringifiable
                 }
 
                 bool? included = memberContract.Included;
-                if (included == false || included == null && member.IsDefined(typeof(NonStringifiableMemberAttribute)))
+                if (included == false || (included == null && member.IsDefined(typeof(NonStringifiableMemberAttribute))))
                     continue;
 
                 IStringifiableMemberDescriptor? attribute = member.GetCustomAttribute<StringifiableMemberAttribute>();
@@ -77,11 +87,15 @@ public sealed class MemberwiseStringifiable : ReflectionStringifiable
             static p => p.PropertyType.IsForbidden() || p.GetMethod is null || p.GetIndexParameters().Length != 0,
             static p => p.GetMethod!.IsPublic
         );
-        return fieldAppendersWithOrder.Concat(propertyAppendersWithOrder)
-            .OrderByDescending(static x => x.Order)
-            .Select(static x => x.Appender)
-            .ToArray();
+
+        return
+        [
+            ..fieldAppendersWithOrder.Concat(propertyAppendersWithOrder)
+                .OrderByDescending(static x => x.Order)
+                .Select(static x => x.Appender),
+        ];
     }
 
+    /// <inheritdoc />
     protected override AllottedCounter Count(StringifyContext stringifyContext) => stringifyContext.CountMemberwiseProperties();
 }

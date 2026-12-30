@@ -3,12 +3,19 @@ using Newtonsoft.Json.Linq;
 
 namespace Diginsight.Json;
 
+/// <summary>
+/// Represents a heuristic size provider for JSON tokens.
+/// </summary>
 public sealed class JTokenHeuristicSizeProvider : IHeuristicSizeProvider
 {
+    /// <summary>
+    /// Represents the singleton instance of the <see cref="JTokenHeuristicSizeProvider" /> class.
+    /// </summary>
     public static readonly IHeuristicSizeProvider Instance = new JTokenHeuristicSizeProvider();
 
     private JTokenHeuristicSizeProvider() { }
 
+    /// <inheritdoc />
     public bool TryGetSizeHeuristically(object obj, HeuristicSizeGetter innerGet, out HeuristicSizeResult result)
     {
         switch (obj)
@@ -18,11 +25,11 @@ public sealed class JTokenHeuristicSizeProvider : IHeuristicSizeProvider
                 return true;
 
             case JArray ja:
-                result = ~innerGet(ja.Children().ToArray());
+                result = ~innerGet((IReadOnlyCollection<JToken>)[ ..ja.Children() ]);
                 return true;
 
             case JObject jo:
-                result = ~innerGet(jo.Properties().ToArray());
+                result = ~innerGet((IReadOnlyCollection<JProperty>)[ ..jo.Properties() ]);
                 return true;
 
             case JProperty jp:
@@ -30,7 +37,7 @@ public sealed class JTokenHeuristicSizeProvider : IHeuristicSizeProvider
                 return true;
 
             case JConstructor jc:
-                result = ~(innerGet(jc.Name) + innerGet(jc.Children().ToArray()));
+                result = ~(innerGet(jc.Name) + innerGet((IReadOnlyCollection<JToken>)[ ..jc.Children() ]));
                 return true;
 
             default:

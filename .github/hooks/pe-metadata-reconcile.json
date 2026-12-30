@@ -1,0 +1,14 @@
+{
+    "hooks": {
+        "Stop": [
+            {
+                "type": "command",
+                "command": "python scripts/pe/doc_metadata.py reconcile --hook",
+                "windows": "python scripts/pe/doc_metadata.py reconcile --hook",
+                "linux": "python3 scripts/pe/doc_metadata.py reconcile --hook",
+                "osx": "python3 scripts/pe/doc_metadata.py reconcile --hook",
+                "timeout": 10
+            }
+        ]
+    }
+}

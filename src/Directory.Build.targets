@@ -1,11 +1,20 @@
 <Project>
 
   <PropertyGroup>
-    <MicrosoftExtensionsVersion Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))">10.*</MicrosoftExtensionsVersion>
-    <MicrosoftExtensionsVersion Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0')) And '$(MicrosoftExtensionsVersion)' == ''">10.*</MicrosoftExtensionsVersion>
-    <MicrosoftExtensionsVersion Condition="'$(MicrosoftExtensionsVersion)' == ''">10.*</MicrosoftExtensionsVersion>
-    <ScrutorVersion Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net9.0'))">7.*</ScrutorVersion>
-    <ScrutorVersion Condition="'$(ScrutorVersion)' == ''">7.*</ScrutorVersion>
+    <RootNamespace Condition="$(RootNamespace.EndsWith('.Private'))">$(RootNamespace.Replace('.Private', ''))</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Diginsight.Analyzers.Private' AND '$(MSBuildProjectName)' != 'Diginsight.Analyzers.CodeFixes.Private'">
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Diginsight.Analyzers.Private\Diginsight.Analyzers.Private.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)Diginsight.Analyzers.CodeFixes.Private\Diginsight.Analyzers.CodeFixes.Private.csproj"
+                      OutputItemType="Analyzer"
+                      ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
+    <Features>runtime-async=on</Features>
   </PropertyGroup>
 
   <PropertyGroup>
@@ -34,7 +43,7 @@
     <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)diginsight.snk</AssemblyOriginatorKeyFile>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">
     <PackageReference Include="Microsoft.SourceLink.GitHub" Version="10.*" PrivateAssets="all" />
   </ItemGroup>
 
@@ -55,6 +64,10 @@
   <ItemGroup Condition="Exists('$(MSBuildProjectDirectory)\packages.lock.json')">
     <Content Remove="packages.lock.json" />
     <None Remove="packages.lock.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="**/*.DotSettings" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
