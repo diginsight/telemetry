@@ -17,6 +17,8 @@ styles**, with particular focus on:
 It then describes, step by step, **how the same approach can be reproduced in any
 other Quarto repository**.
 
+![Quarto Styling & Theming](<images/001.01 style image.png>)
+
 ---
 
 ## 1. The four layers of styling
@@ -26,10 +28,10 @@ ordering and precedence of these layers is the key to the whole design.
 
 | # | Layer | File(s) | Loaded | Scope |
 |---|-------|---------|--------|-------|
-| 1 | **Bootswatch base theme** (`cosmo`) | bundled by Quarto | compiled into `quarto-*.css` | global Bootstrap variables |
-| 2 | **Theme SCSS overrides** | `theme-light.scss`, `theme-dark.scss` | compiled into the light/dark bundle | navbar, banner, link colors |
-| 3 | **Custom CSS** | `styles.css`, `styles-callouts.css` | linked at end of `<body>` | content, sidebar, highlights, callouts |
-| 4 | **Runtime switcher** | `header-includes.html` | inline `<style>` + `<script>` in `<head>` | live Bootswatch swap + dark re-styling |
+| 1 | **<mark>Bootswatch base theme</mark>** (`cosmo`) | bundled by Quarto | compiled into `quarto-*.css` | global Bootstrap variables |
+| 2 | **<mark>Theme SCSS overrides</mark>** | `theme-light.scss`, `theme-dark.scss` | compiled into the light/dark bundle | navbar, banner, link colors |
+| 3 | **<mark>Custom CSS</mark>** | `styles.css`, `styles-callouts.css` | linked at end of `<body>` | content, sidebar, highlights, callouts |
+| 4 | **<mark>Runtime switcher</mark>** | `header-includes.html` | inline `<style>` + `<script>` in `<head>` | live Bootswatch swap + dark re-styling |
 
 The cascade order is deliberate. Bootstrap variables come first (lowest
 specificity), the SCSS bundle refines them, the custom CSS files (loaded *last* in
